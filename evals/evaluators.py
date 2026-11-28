@@ -11,12 +11,12 @@ from deepeval.test_case import LLMTestCase, MCPServer, MCPToolCall
 from langfuse import Evaluation, observe
 from pydantic import BaseModel, Field
 
-from evals.sandbox_agent import _AgentResult, _bedrock_agent_task
+from evals.sandbox_agent import _AgentResult, _bedrock_agent_task, _resolve_mcp_target
 
 # ---------------------------------------------------------------------------
-# Inlined from mcp-eval <https://github.com/lastmile-ai/mcp-eval> 
-# (Apache 2.0 License) 
-# Source: src/mcp_eval/evaluators, src/mcp_eval/metrics.py 
+# Inlined from mcp-eval <https://github.com/lastmile-ai/mcp-eval>
+# (Apache 2.0 License)
+# Source: src/mcp_eval/evaluators, src/mcp_eval/metrics.py
 # Reason: mcp-agent is incompatible with mcp>=2; server.py requires mcp>=2 for
 # build_resource_metadata_url added in that release
 # ---------------------------------------------------------------------------
@@ -116,9 +116,9 @@ def _get_agent_result(**kwargs) -> _AgentResult:
     """Return the cache-backed _AgentResult for this item's question."""
     input_val = kwargs.get("input", {})
     question = input_val.get("question", "") if isinstance(input_val, dict) else str(input_val)
-    url = os.getenv("MCP_SERVER_URL", "http://127.0.0.1:5001/mcp/v1")
+    url, mock_responses_json = _resolve_mcp_target(kwargs.get("metadata"))
     model_id = os.getenv("BEDROCK_MODEL_ID", DEFAULT_MODEL_ID)
-    return _bedrock_agent_task(question, url, model_id)
+    return _bedrock_agent_task(question, url, model_id, mock_responses_json)
 
 
 def _to_tool_calls(agent_result: _AgentResult) -> list[ToolCall]:
