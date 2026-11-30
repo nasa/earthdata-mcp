@@ -1,6 +1,15 @@
 """Tests for the show_map tool."""
 
+from unittest.mock import patch
+
+import pytest
+from fastmcp.exceptions import ToolError
+
 from tools.show_map.tool import show_map
+
+_GIBS_TAG = "edsc.extra.serverless.gibs"
+_CID = "C1276812859-GES_DISC"
+_PATCH = "tools.show_map.tool.fetch_collection_tags"
 
 
 def _structured_html(result) -> str:
@@ -28,16 +37,26 @@ def test_show_map_no_collection_text():
     assert result.content[0].text == "Rendered interactive map."
 
 
-def test_show_map_with_collection_id_text():
-    """With a collection ID, text content references the collection."""
-    cid = "C1276812859-GES_DISC"
-    result = show_map(collection_concept_id=cid)
-    assert result.content[0].text == f"Rendered map for collection {cid}."
+@patch(_PATCH, return_value={_GIBS_TAG: {}})
+def test_show_map_with_gibs_collection(mock_tags):
+    """When the collection has a GIBS tag, text confirms GIBS imagery."""
+    result = show_map(collection_concept_id=_CID)
+    assert "GIBS imagery" in result.content[0].text
+    mock_tags.assert_called_once_with(_CID)
 
 
-def test_show_map_returns_structured_content():
+@patch(_PATCH, return_value={})
+def test_show_map_without_gibs_raises(mock_tags):
+    """When the collection has no GIBS tag, a ToolError must be raised."""
+    with pytest.raises(ToolError, match="no GIBS imagery"):
+        show_map(collection_concept_id=_CID)
+    mock_tags.assert_called_once_with(_CID)
+
+
+@patch(_PATCH, return_value={_GIBS_TAG: {}})
+def test_show_map_returns_structured_content(_mock_tags):
     """show_map must return a serialized PrefabApp in structured_content."""
-    result = show_map()
+    result = show_map(collection_concept_id=_CID)
     assert isinstance(result.structured_content, dict)
     assert "$prefab" in result.structured_content
 
@@ -47,7 +66,7 @@ def test_show_map_html_contains_terra_map():
     assert "terra-map" in _structured_html(show_map())
 
 
-def test_show_map_html_includes_collection_id_attribute():
+@patch(_PATCH, return_value={_GIBS_TAG: {}})
+def test_show_map_html_includes_collection_id_attribute(_mock_tags):
     """When a collection ID is given, the iframe HTML must carry the collection-id attribute."""
-    cid = "C1276812859-GES_DISC"
-    assert f'collection-id="{cid}"' in _structured_html(show_map(collection_concept_id=cid))
+    assert f'collection-id="{_CID}"' in _structured_html(show_map(collection_concept_id=_CID))
