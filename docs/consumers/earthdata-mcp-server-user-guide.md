@@ -92,6 +92,10 @@ The Earthdata MCP Server configures the following tools to search across the CMR
 *   **`get_variables`**: Discovers scientific variables and measurements associated with a collection, or looks up variables by keyword. Use this to understand specific data parameters (scale, offset, fill values) before downloading or analyzing data.
 
 
+### Visualization Tools
+
+*   **`show_map`**: Renders an interactive terra-map for a CMR collection. Loads GIBS satellite imagery automatically when the collection has GIBS layers registered in CMR. Raises an error if the collection has no GIBS imagery. Can also render a bare basemap with no collection.
+
 ### Data Transformation Tools (Harmony) (require Earthdata Login authentication — see Authentication)
 
 *   **`get_transformation_options`**: Looks up what server-side operations (subsetting, reprojection, reformatting) a collection supports, which services implement them, the available output formats, and the collection's variables. Useful for checking capabilities before or after submitting a job, but is not required beforehand.

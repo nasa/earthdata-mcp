@@ -1,7 +1,27 @@
 {
   "name": "show_map",
-  "description": "Show a terra-map for a given CMR collection ID. Loads GIBS satellite imagery automatically when available.",
+  "description": "Render an interactive terra-map for a CMR collection. When a collection_concept_id is provided, the map loads GIBS satellite imagery for that collection. If the collection has no GIBS imagery, a ToolError is raised. Without a collection_concept_id, a bare interactive basemap is returned.",
   "version": "1.0.0",
   "entry_function": "show_map",
-  "app": { "csp_profile": "map" }
+  "module": "tool",
+  "tags": [
+    "nasa",
+    "earthdata",
+    "visualization",
+    "map",
+    "gibs"
+  ],
+  "app": { "csp_profile": "map" },
+  "examples": {
+    "with_collection": {
+      "description": "Render a map with GIBS imagery for a collection",
+      "params": {
+        "collection_concept_id": "C1374742240-LAADS"
+      }
+    },
+    "bare_map": {
+      "description": "Render a bare interactive basemap with no collection",
+      "params": {}
+    }
+  }
 }
