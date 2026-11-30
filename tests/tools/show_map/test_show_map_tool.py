@@ -4,22 +4,22 @@ from tools.show_map.tool import show_map
 
 
 def _structured_html(result) -> str:
-    """Find the embedded iframe HTML in a ToolResult structured_content dict."""
-    def _search(obj):
-        if isinstance(obj, dict):
-            if "html" in obj and isinstance(obj["html"], str):
-                return obj["html"]
-            for v in obj.values():
-                found = _search(v)
-                if found:
-                    return found
-        elif isinstance(obj, list):
-            for item in obj:
-                found = _search(item)
-                if found:
-                    return found
-        return ""
-    return _search(result.structured_content)
+    """Return the first embedded iframe HTML string from a ToolResult structured_content dict.
+
+    show_map wraps a PrefabApp in ToolResult.structured_content, which serializes
+    to a nested dict. The terra-map iframe HTML is stored as a string value under
+    an 'html' key inside that structure. This helper walks the dict to find it.
+    """
+    stack = [result.structured_content]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, dict):
+            if "html" in current and isinstance(current["html"], str):
+                return current["html"]
+            stack.extend(current.values())
+        elif isinstance(current, list):
+            stack.extend(current)
+    return ""
 
 
 def test_show_map_no_collection_text():
