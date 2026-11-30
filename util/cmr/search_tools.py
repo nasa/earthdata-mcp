@@ -95,28 +95,20 @@ def build_spatial_files(geometry: str | dict | None) -> dict[str, Any] | None:
     
     if type(geometry) == dict:
         try:
-            geometry_geo_obj = GeoJSON.to_instance(geometry, FeatureCollection, strict=True)
-            if geometry_geo_obj.is_valid:
+            geo_obj = GeoJSON.to_instance(geometry, FeatureCollection, strict=True) 
+            if geo_obj.is_valid:
                 payload = dumps(geometry).encode("utf-8")
                 shapefile_name = "geometry.geojson"
-            else:
-                raise ValueError(f"Provided GeoJSON could not be validated: {geometry}")
         except (ValueError, TypeError, AttributeError) as e:
             raise ValueError(f"Attempted to process malformed GeoJSON: {e}") from e
     else:
+        geometry_str_json = None
         try:
             geometry_str_json = loads(geometry)
-            try:
-                geo_obj = GeoJSON.to_instance(geometry_str_json, FeatureCollection, strict=True)
-                if geo_obj.is_valid:
-                    payload = geometry.encode("utf-8")
-                    shapefile_name = "geometry.geojson"
-                else:
-                    raise ValueError(f"Provided GeoJSON could not be validated: {geometry}")
-            except (ValueError, TypeError, AttributeError) as e:
-                raise ValueError(f"Attempted to process malformed GeoJSON: {e}") from e
-        except (json.JSONDecodeError):
+        except json.JSONDecodeError:
             logger.debug("Geometry was not valid JSON. Attempting to parse WKT instead")
+
+        if geometry_str_json is None:
             try:
                 shapely_geometry = shapely_wkt.loads(geometry)
             except GEOSException as exc:
@@ -124,20 +116,29 @@ def build_spatial_files(geometry: str | dict | None) -> dict[str, Any] | None:
             if not shapely_geometry.is_valid:
                 shapely_geometry = make_valid(shapely_geometry)
             shapely_geometry = _normalize_geometry_for_cmr(shapely_geometry)
-
+        
             point_count = _count_geometry_points(shapely_geometry)
             if point_count > _CMR_MAX_POINTS:
                 raise ValueError(
                     f"Geometry has {point_count:,} points, exceeding the CMR shapefile limit of "
                     f"{_CMR_MAX_POINTS:,}. Simplify the geometry before searching."
                 )
-
+        
             geojson = {
                 "type": "FeatureCollection",
                 "features": [{"type": "Feature", "geometry": mapping(shapely_geometry), "properties": {}}],
             }
-
+        
             payload = json.dumps(geojson).encode("utf-8")
+        else:
+            geo_obj_from_str = None
+            try:
+                geo_obj_from_str = GeoJSON.to_instance(geometry_str_json, FeatureCollection, strict=True)
+                if geo_obj_from_str.is_valid:
+                    payload = geometry.encode("utf-8")
+                    shapefile_name = "geometry.geojson"
+            except (ValueError, TypeError, AttributeError) as e:
+                raise ValueError(f"Attempted to process malformed GeoJSON: {e}") from e
 
     if len(payload) > _CMR_MAX_BYTES:
         raise ValueError(

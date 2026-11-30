@@ -8,7 +8,7 @@ from fastmcp.exceptions import ToolError
 
 from util.cmr.client import CMRError, CMRSearchResponse
 
-from tests.utils.cmr.test_search_tools import TEST_GEOJSON
+from tests.utils.cmr.test_search_tools import TEST_GEOJSON, INVALID_GEOJSON, BAD_GEOJSON
 
 
 def _load_tool():
@@ -196,17 +196,46 @@ def test_get_granules_returns_error_on_invalid_spatial_wkt():
     assert "Invalid WKT geometry" in str(exc_info.value)
 
 
-def test_get_granules_returns_error_on_invalid_spatial_geojson():
+def test_get_granules_returns_error_on_malformed_geojson():
+    """Malformed GeoJSON should raise a ToolError."""
+    tool = _load_tool()
+
+    with pytest.raises(ToolError) as exc_info:
+        tool.get_granules(
+            collection_concept_id="C123-PROV",
+            spatial_geometry=BAD_GEOJSON,
+        )
+
+    assert "Attempted to process malformed GeoJSON" in str(exc_info.value)
+
+    with pytest.raises(ToolError) as exc_info:
+            tool.get_granules(
+                collection_concept_id="C123-PROV",
+                spatial_geometry=f"{BAD_GEOJSON}",
+            )
+    
+    assert "Invalid WKT geometry" in str(exc_info.value)
+
+
+def test_get_granules_returns_error_on_invalid_geojson():
     """Invalid GeoJSON should raise a ToolError."""
     tool = _load_tool()
 
     with pytest.raises(ToolError) as exc_info:
         tool.get_granules(
             collection_concept_id="C123-PROV",
-            spatial_geometry={"key1": 1, "key2": 2},
+            spatial_geometry=INVALID_GEOJSON,
         )
 
     assert "Attempted to process malformed GeoJSON" in str(exc_info.value)
+
+    with pytest.raises(ToolError) as exc_info:
+            tool.get_granules(
+                collection_concept_id="C123-PROV",
+                spatial_geometry=f"{INVALID_GEOJSON}",
+            )
+    
+    assert "Invalid WKT geometry" in str(exc_info.value)
 
 
 def test_get_granules_includes_cloud_cover_max_only(monkeypatch):
@@ -634,9 +663,14 @@ def test_get_granules_geojson_error():
     from tools.get_granules.tool import get_granules
 
     with pytest.raises(ToolError) as exc_info:
-        get_granules(collection_concept_id="C1-PROV", spatial_geometry={"key1": 1, "key2": 2})
+        get_granules(collection_concept_id="C1-PROV", spatial_geometry=BAD_GEOJSON)
 
     assert "Attempted to process malformed GeoJSON" in str(exc_info.value)
+
+    with pytest.raises(ToolError) as exc_info:
+            get_granules(collection_concept_id="C1-PROV", spatial_geometry=f"{BAD_GEOJSON}")
+    
+    assert "Invalid WKT geometry" in str(exc_info.value)
 
 
 def test_get_granules_cursor_post_wkt():
