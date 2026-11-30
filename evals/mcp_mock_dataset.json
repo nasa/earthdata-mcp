@@ -1,0 +1,192 @@
+{
+  "description": "Golden MCP tool-selection and argument regression cases using mocked responses for tools requiring authorization.",
+  "items": [
+    {
+      "id": "cancel-harmony-id",
+      "input": {
+        "question": "Cancel job number 123."
+      },
+      "metadata": {
+        "expected_tool_call": "control_transformation_job",
+        "expected_tool_arguments": {
+          "job_id": "123",
+          "action": "cancel"
+        },
+        "mock_tool_responses": {
+          "control_transformation_job": {
+            "code": null,
+            "description": null,
+            "status": "canceled",
+            "message": "The job has been canceled",
+            "progress": 42,
+            "created_at": "2026-09-14T03:29:36.665000Z",
+            "updated_at": "2026-09-17T10:00:00.000000Z",
+            "request": "https://harmony.earthdata.nasa.gov/...",
+            "num_input_granules": 2,
+            "job_id": "123",
+            "data_expiration": "2026-10-14T03:29:36.665000Z",
+            "links": []
+          }
+        }
+      }
+    },
+    {
+      "id": "What are the transformation options for the C1996881146-POCLOUD collection?",
+      "input":{
+        "question": "What are the transformation options for the C1996881146-POCLOUD collection?"
+      },
+      "metadata": {
+        "expected_tool_call": "get_transformation_options",
+        "expected_tool_arguments": {
+          "collection_concept_id": "C1996881146"
+        },
+        "mock_tool_responses": {
+          "get_transformation_options": {
+            "conceptId": "C1996881146-POCLOUD",
+            "shortName": "MUR-JPL-L4-GLOB-v4.1",
+            "summary": {
+              "subsetting": {
+                "bbox": true,
+                "dimension": true,
+                "shape": true,
+                "temporal": true,
+                "variable": true
+              },
+              "reprojection": {
+                "supported": true,
+                "supportedProjections": [],
+                "interpolationMethods": []
+              },
+              "averaging": {
+                "time": false,
+                "area": false
+              },
+              "concatenation": false,
+              "outputFormats": [
+                {
+                  "name": "GEOTIFF",
+                  "mimeType": "image/tiff"
+                },
+                {
+                  "name": "NETCDF-4",
+                  "mimeType": "application/netcdf"
+                }
+              ]
+            },
+            "services": [
+              {
+                "name": "sds/HOSS-geographic",
+                "href": "https://cmr.earthdata.nasa.gov/search/concepts/S2164732315-XYZ_PROV",
+                "capabilities": {
+                  "subsetting": {
+                    "bbox": true,
+                    "dimension": true,
+                    "shape": true,
+                    "temporal": true,
+                    "variable": true
+                  },
+                  "reprojection": {
+                    "supported": false,
+                    "supportedProjections": [],
+                    "interpolationMethods": []
+                  },
+                  "averaging": {
+                    "time": false,
+                    "area": false
+                  },
+                  "concatenation": false,
+                  "outputFormats": [
+                    {
+                      "name": "NETCDF-4",
+                      "mimeType": "application/netcdf"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "net2cog",
+                "href": "https://cmr.earthdata.nasa.gov/search/concepts/S3177988677-POCLOUD",
+                "capabilities": {
+                  "subsetting": {
+                    "bbox": false,
+                    "dimension": false,
+                    "shape": false,
+                    "temporal": false,
+                    "variable": true
+                  },
+                  "reprojection": {
+                    "supported": false,
+                    "supportedProjections": [],
+                    "interpolationMethods": []
+                  },
+                  "averaging": {
+                    "time": false,
+                    "area": false
+                  },
+                  "concatenation": false,
+                  "outputFormats": [
+                    {
+                      "name": "GEOTIFF",
+                      "mimeType": "image/tiff"
+                    }
+                  ]
+                }
+              }
+            ],
+            "variables": [
+              {
+                "name": "analysed_sst",
+                "longName": "analysed sea surface temperature",
+                "href": "https://cmr.earthdata.nasa.gov/search/concepts/V2028632042-POCLOUD",
+                "units": "kelvin",
+                "scienceKeywords": []
+              },
+              {
+                "name": "sst_anomaly",
+                "longName": "SST anomaly from a seasonal SST climatology based on the MUR data over 2003-2014 period",
+                "href": "https://cmr.earthdata.nasa.gov/search/concepts/V2262655973-POCLOUD",
+                "units": "kelvin",
+                "scienceKeywords": [
+                  {
+                    "category": "EARTH SCIENCE",
+                    "topic": "OCEANS",
+                    "term": "OCEAN TEMPERATURE",
+                    "variableLevel1": "SEA SURFACE TEMPERATURE",
+                    "variableLevel2": "SEA SURFACE TEMPERATURE ANOMALY"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "submit-transformation-variable-subset",
+      "input": {
+        "question": "For the C1996881146-POCLOUD collection, subset the G4204348194-POCLOUD granule to only the sst_anomaly variable, and convert it to a GeoTIFF."
+      },
+      "metadata": {
+        "expected_tool_call": "submit_transformation_job",
+        "expected_tool_arguments": {
+          "collection_concept_id": "C1996881146",
+          "granule_ids": [
+            "G4204348194-POCLOUD"
+          ],
+          "variables": [
+            "sst_anomaly"
+          ],
+          "format": "image/tiff"
+        },
+        "mock_tool_responses": {
+          "control_transformation_job": {
+            "job_id": "abcdefgh-1234-5678-abcd-abcdefghijkl",
+            "status": "running",
+            "message": "The job is being processed",
+            "request": "https://harmony.earthdata.nasa.gov/C1996881146-POCLOUD/ogc-api-coverages/1.0.0/collections/parameter_vars/coverage/rangeset?forceAsync=true&label=harmony-mcp&label=harmony-py&granuleId=G4204348194-POCLOUD&format=image%2Ftiff&variable=sst_anomaly"
+          }
+        }
+      }
+    }
+  ]
+}
