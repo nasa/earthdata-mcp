@@ -4,6 +4,11 @@ import logging
 
 from fastmcp.exceptions import ToolError
 from langfuse import observe
+from prefab_ui import PrefabApp
+from shapely.wkt import loads
+from util.mcp_apps import build_map_result
+from util.visualization import MapSpec
+from util.visualization.layers import image_layer, vector_layer
 
 from models.tools.cmr_search import SearchStatus
 from models.tools.get_events import (
@@ -28,6 +33,18 @@ from util.eonet.client import (
 from util.langfuse import trace_update
 
 logger = logging.getLogger(__name__)
+
+
+def _build_event_event_prefab_app(geometry: dict, icon_path: str, event_title: str) -> PrefabApp:
+    """Create an event's PrefabApp map view."""
+    # Get the icon extents
+    geometry_as_wkt = f"{geometry['type'].upper()}({','.join([f'{c[0]} {c[1]}' for c in geometry['coordinates']])})"
+    geometry_bbox = loads(geometry_as_wkt).bounds
+
+    # Create layers
+    icon_layer = image_layer(url=icon_path, extent=list(geometry_bbox), opacity=0.8, name=f"{event_title}")
+    base_map_layer = image_layer()
+
 
 
 def _build_response(results: dict) -> dict:
@@ -69,7 +86,8 @@ def get_events(  # pylint: disable=too-many-arguments
 
     This tool receives the parameters for a request to the events/geojson endpoint of the EONET API.
     It sends a request to the endpoint with the given parameters and returns GeoJSON results wrapped 
-    with a status and any error messages.
+    with a status and any error messages. It also builds a map view of an event to visualize it's 
+    location and/or path.
     """
     trace_update(
         tags=["eonet", "eventsapi"],

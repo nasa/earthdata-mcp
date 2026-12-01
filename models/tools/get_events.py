@@ -2,6 +2,7 @@
 
 from typing import Annotated, Literal
 
+from prefab_ui import PrefabApp
 from pydantic import BaseModel, ConfigDict, Field
 
 from models.tools.cmr_search import BaseToolOutput
@@ -157,3 +158,4 @@ class GetEventsOutput(BaseToolOutput):
     """Output model for get_events."""
 
     data: dict = Field({}, description="GeoJSON results from EONET")
+    map_view: PrefabApp | None = Field(None, description="Optional Prefab map view of the event(s)")

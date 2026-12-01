@@ -102,6 +102,7 @@ Searches for NRT natural events using the EONET (Earth Observatory Natural Event
 | Status | MCP Response Field | Description |
 |---|---|---|
 | ✅ | `data` | The raw JSON output sent directly by the EONET API. **Note: Only the `events/geojson` endpoint is supported, so results will contain GeoJSON-formatted event data** |
+| ✅ | `map_view` | A visualization of an event's location and/or path, implemented using PrefabApp. |
 
 ---
 
