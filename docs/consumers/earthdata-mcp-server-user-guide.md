@@ -22,6 +22,8 @@ ChatGPT supports custom MCP server connections using Plugins in Developer Mode (
 
 After configuring the custom ChatGPT App, the **Earthdata** MCP Server (or your custom-named server) can be used in a new chat by clicking the **+** icon and selecting the server.
 
+Note: When the MCP server's available tools change, you may need to open the plugin's configuration and click Refresh tools to retrieve the latest tool definitions. In the worst case, you may need to recreate the plugin connection to pick up the changes.
+
 ### Claude.ai
 1. Open [claude.ai](https://claude.ai)
 2. In **Settings** → **Connectors** → Click the **Add** dropdown, select **Add custom connector**
@@ -36,6 +38,24 @@ After configuring the custom Connector, the **Earthdata** MCP Server (or your cu
 2. Run `claude mcp add --transport http earthdata https://cmr.earthdata.nasa.gov/mcp/v1`
 
 After configuring the custom MCP server, the **Earthdata** MCP server will be available for use in all new chats within the scope. By default, it's scoped to the current project. Use `--scope user` to make it available globally across all projects.
+
+### Gemini
+1. Open [gemini.google.com](https://gemini.google.com/) on your computer
+2. At the bottom, click **Settings** → **Connected Apps**
+   - If you don't see **Connected Apps**, first click **Personal Intelligence** → **Connected Apps**
+3. Under **Custom apps**, find the **Add a custom app link to get started** field. If you've already connected a custom app, click **Add a custom app** instead
+4. Set the **MCP server URL** to `https://cmr.earthdata.nasa.gov/mcp/v1`
+   - If the server doesn't support Dynamic Client Registration, click **Show more** next to **Advanced features** and enter your credentials
+5. Click **Next**
+6. Follow the on-screen instructions
+
+After connecting the custom app, the **Earthdata** MCP Server can be used in a prompt by typing `@` and selecting it from the list.
+
+> **Note:** Custom apps can only be connected in the Gemini web app. Once connected, they're available in both the Gemini web and mobile apps.
+
+**Tips:**
+- To debug, validate schemas, and test your custom app, try [Gemini Developer Mode](https://gemini.google.com/devmode) ([learn more](https://developers.google.com/connected-apps/mcp/dev-mode)).
+- [Learn about Personal Intelligence and Connected Apps](https://support.google.com/gemini/answer/16598406).
 
 ### Cursor
 1. Open Cursor
@@ -84,7 +104,7 @@ The Earthdata MCP Server configures the following tools to search across the CMR
 
 *   **`get_keywords`**: Discovers official Earthdata scientific vocabulary terms (from NASA KMS) to translate colloquial user inputs (e.g. "rain") into precise search labels (e.g. "PRECIPITATION AMOUNT").
 *   **`get_collections`**: Searches for datasets (collections) using scientific keywords, instruments, platforms, or spatial/temporal constraints.
-*   **`get_events`**: Finds GeoJSON data on NRT natural events using the EONET (Earth Observatory Natural Event Tracker) API. 
+*   **`get_events`**: Finds GeoJSON data on NRT natural events using the EONET (Earth Observatory Natural Event Tracker) API.
 *   **`get_granules`**: Searches for specific data files (granules) within a collection. Used to verify actual data availability for a given time and location.
 *   **`get_services`**: Discovers data access endpoints (OPeNDAP, Harmony) and visualization layers (WMS/WMTS) associated with a collection.
 *   **`get_tools`**: Finds web portals (e.g., Giovanni, Worldview) and downloadable software (e.g., Panoply) associated with a collection, returning URLs and deep-linking templates.
