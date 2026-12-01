@@ -35,6 +35,8 @@ def show_map(collection_concept_id: CollectionConceptIdParam = None) -> ToolResu
             )
         text = f"Rendered map for collection {collection_concept_id} with GIBS imagery."
     else:
+        # no collection is provided, but user want to return a map.
+        # will still return a map with no layers.
         text = "Rendered interactive map."
 
     return ToolResult(

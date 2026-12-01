@@ -6,40 +6,8 @@
   <link rel="stylesheet" href="__TERRA_CSS__">
   <script type="module" src="__TERRA_AUTOLOADER__"></script>
   <style>
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      background: var(--eds-color-surface-default, #1c1f26);
-      font-size: var(--eds-font-size-medium, 14px);
-      font-family: var(--eds-font-sans, system-ui, sans-serif);
-      color: var(--eds-color-neutral-900, #e6e8eb);
-    }
-    terra-map {
-      display: flex; flex-direction: column;
-      width: 100%; height: 100%; overflow: auto;
-      --eds-font-size-medium: 14px;
-      --eds-input-height-small: 28px;
-      --eds-button-font-size-small: var(--eds-font-size-small, 12px);
-    }
-    .ol-control button,
-    .ol-zoom button {
-      width: 1.75em; height: 1.75em;
-      font-size: var(--eds-font-size-medium, 14px);
-      line-height: 1;
-      background: var(--eds-color-surface-raised, #262933);
-      color: var(--eds-color-neutral-900, #e6e8eb);
-      border: 1px solid var(--eds-color-neutral-300, #3a3f4a);
-      border-radius: var(--eds-border-radius-small, 3px);
-      margin: 1px;
-    }
-    .ol-control { padding: var(--eds-spacing-xxsmall, 2px); }
-    .ol-attribution { font-size: var(--eds-font-size-xsmall, 11px); }
-    terra-map::part(zoom),
-    terra-map::part(zoom-in),
-    terra-map::part(zoom-out),
-    terra-map::part(attribution),
-    terra-map::part(layer-picker) {
-      font-size: var(--eds-font-size-medium, 14px);
-    }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--eds-color-surface-default, #1c1f26); }
+    terra-map { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: auto;}
   </style>
 </head>
 <body>
