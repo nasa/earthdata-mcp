@@ -55,15 +55,12 @@ _DEFAULT_HTTPS_REDIRECT_URIS = [
     # Claude (hosted surfaces) – allowlist both; claude.com is the planned migration target
     "https://claude.ai/api/mcp/auth_callback",
     "https://claude.com/api/mcp/auth_callback",
-    # Gemini Web/Mobile Connected Apps & Gemini Enterprise
-    "https://vertexaisearch.cloud.google.com/oauth-redirect",
-    # "https://oauth-redirect-sandbox.googleusercontent.com/*",
-    # "https://oauth-redirect-test.googleusercontent.com/*",
+    # Gemini
     "https://vertexaisearch.cloud.google.com/oauth-redirect",  # Less convinced of this one but, need a google enterprise account
+    "https://gemini.google.com/customize/connectors",
     # Chatgpt
-    # Other cloud web harnesses
-    "https://chatgpt.com",
-    "https://cursor.com",
+    "https://chatgpt.com/connector_platform_oauth_redirect",
+    "https://cursor.com/oauth/authorize",
 ]
 
 # Hosted HTTPS MCP clients: comma-separated patterns, "*" wildcard allowed.
