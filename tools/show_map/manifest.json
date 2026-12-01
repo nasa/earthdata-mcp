@@ -16,7 +16,7 @@
     "with_collection": {
       "description": "Render a map with GIBS imagery for a collection",
       "params": {
-        "collection_concept_id": "C1374742240-LAADS"
+        "collection_concept_id": "C1276812859-GES_DISC"
       }
     },
     "bare_map": {
