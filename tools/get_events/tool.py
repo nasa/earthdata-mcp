@@ -7,19 +7,19 @@ from langfuse import observe
 
 from models.tools.cmr_search import SearchStatus
 from models.tools.get_events import (
-    Source,
-    Category,
-    Status,
-    Limit,
-    Days,
-    Start,
-    End,
-    MagId,
-    MagMin,
-    MagMax,
     Bbox,
+    Category,
+    Days,
+    End,
     GetEventsInput,
     GetEventsOutput,
+    Limit,
+    MagId,
+    MagMax,
+    MagMin,
+    Source,
+    Start,
+    Status,
 )
 from util.eonet.client import (
     EONETError,
@@ -68,7 +68,7 @@ def get_events(  # pylint: disable=too-many-arguments
     """Send a request to the EONET API to retrieve event data based on specified parameters.
 
     This tool receives the parameters for a request to the events/geojson endpoint of the EONET API.
-    It sends a request to the endpoint with the given parameters and returns GeoJSON results wrapped 
+    It sends a request to the endpoint with the given parameters and returns GeoJSON results wrapped
     with a status and any error messages.
     """
     trace_update(
@@ -107,9 +107,7 @@ def get_events(  # pylint: disable=too-many-arguments
         raise ToolError(f"get_events {type(e).__name__}: {str(e)}") from e
 
     try:
-        results = events(
-            params.model_dump(), True
-        )
+        results = events(params.model_dump(), True)
     except EONETError as e:
         logger.error("EONET API request failed: %s", e)
         raise ToolError(f"Could not retrieve results from EONET: {str(e)}") from e

@@ -229,3 +229,9 @@ variable "harmony_env" {
   type        = string
   default     = "prod"
 }
+
+variable "extra_allowed_https_redirect_uris" {
+  description = "HTTPS redirect URI patterns (supports *) for hosted MCP clients. Loopback is always allowed."
+  type        = list(string)
+  default = []
+}

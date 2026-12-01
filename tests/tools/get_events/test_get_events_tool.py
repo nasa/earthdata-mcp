@@ -187,8 +187,8 @@ def test_get_events_returns_error_on_bad_request_invalid_value() -> None:
     TEST_PARAMS["limit"] = -1
 
     with pytest.raises(ToolError) as e:
-            tool.get_events(**TEST_PARAMS)
-    
+        tool.get_events(**TEST_PARAMS)
+
     assert "get_events ValidationError" in str(e)
 
     _reset_test_params()

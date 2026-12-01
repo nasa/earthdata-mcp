@@ -288,6 +288,10 @@ resource "aws_ecs_task_definition" "mcp" {
         {
           name  = "HARMONY_ENV"
           value = var.harmony_env
+        },
+        {
+          name  = "EXTRA_ALLOWED_HTTPS_REDIRECT_URIS"
+          value = join(",", var.extra_allowed_https_redirect_uris)
         }
       ]
 
