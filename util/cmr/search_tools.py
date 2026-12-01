@@ -95,8 +95,8 @@ def build_spatial_files(geometry: str | dict | None) -> dict[str, Any] | None:
     
     if type(geometry) == dict:
         try:
-            geo_obj = GeoJSON.to_instance(geometry, FeatureCollection, strict=True) 
-            if geo_obj.is_valid:
+            geo_obj = GeoJSON.to_instance(geometry, FeatureCollection, strict=True) # Attempt to convert to GeoJSON
+            if geo_obj.is_valid: # Validate and prepare shapefile input
                 payload = dumps(geometry).encode("utf-8")
                 shapefile_name = "geometry.geojson"
         except (ValueError, TypeError, AttributeError) as e:
@@ -104,7 +104,7 @@ def build_spatial_files(geometry: str | dict | None) -> dict[str, Any] | None:
     else:
         geometry_str_json = None
         try:
-            geometry_str_json = loads(geometry)
+            geometry_str_json = loads(geometry) # Attempt to parse geometry JSON from string
         except json.JSONDecodeError:
             logger.debug("Geometry was not valid JSON. Attempting to parse WKT instead")
 
@@ -133,8 +133,9 @@ def build_spatial_files(geometry: str | dict | None) -> dict[str, Any] | None:
         else:
             geo_obj_from_str = None
             try:
+                # Successfully parsed JSON, now attempt to convert to GeoJSON
                 geo_obj_from_str = GeoJSON.to_instance(geometry_str_json, FeatureCollection, strict=True)
-                if geo_obj_from_str.is_valid:
+                if geo_obj_from_str.is_valid: # Validate and prepare shapefile input
                     payload = geometry.encode("utf-8")
                     shapefile_name = "geometry.geojson"
             except (ValueError, TypeError, AttributeError) as e:
