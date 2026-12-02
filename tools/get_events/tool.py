@@ -4,7 +4,6 @@ import logging
 
 from fastmcp.exceptions import ToolError
 from langfuse import observe
-from prefab_ui import PrefabApp
 from shapely.wkt import loads
 from util.mcp_apps import build_map_result
 from util.visualization import MapSpec
@@ -35,47 +34,91 @@ from util.langfuse import trace_update
 logger = logging.getLogger(__name__)
 
 
+def _map_category_to_icon(category: Category) -> str:
+    """Map EONET category to icon name."""
+    category_icon_map = {
+        "drought": "icon-dust-and-haze.svg",
+        "dustHaze": "icon-dust-and-haze.svg",
+        "earthquakes": "icon-dust-and-haze.svg",
+        "floods": "icon-floods.svg",
+        "landslides": "icon-dust-and-haze.svg",
+        "manmade": "icon-manmade.svg",
+        "seaLakeIce": "icon-sea-and-lake-ice.svg",
+        "severeStorms": "icon-severe-storms.svg",
+        "snow": "icon-snow.svg",
+        "tempExtremes": "icon-wildfires.svg",
+        "volcanoes": "icon-volcanoes.svg",
+        "waterColor": "icon-water-color.svg",
+        "wildfires": "icon-wildfires.svg"
+    }
+    return category_icon_map[category]
+
+
 def _build_event_event_prefab_app(
+    features: list[dict],
     geometry: dict,
-    icon_path: str,
     event_title: str,
     event_desc: str,
     fill: str = "rgba(255,255,255,1.0)",
     stroke: str = "rgba(255,255,255,1.0)",
     radius: int = 6,
-    stroke_thickness: float = 1.5,
+    stroke_width: float = 1.5,
 ) -> dict:
-    """Create an event's PrefabApp map."""
+    """Create PrefabApp map for EONET results."""
     # World topographic base map
     base_map = "https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_v2/VectorTileServer"
 
     # World extents
     world_bbox = [-180, -90, 180, 90]
 
-    # Get the icon extents
-    geometry_as_wkt = f"{geometry['type'].upper()}({','.join([f'{c[0]} {c[1]}' for c in geometry['coordinates']])})"
-    geometry_bbox = loads(geometry_as_wkt).bounds
-
-    # Create layers
-    icon_layer = image_layer(url=icon_path, extent=list(geometry_bbox), opacity=0.8, name=f"{event_title}")
+    # Base map
     base_map_layer = image_layer(url=base_map, extent=world_bbox, opacity=0.5, name="Base Map - World Topographic")
-    event_geometry_layer = vector_layer(
-        coords=geometry["coordinates"], color=fill, stroke_color=stroke, stroke_width=stroke_thickness, radius=radius, name=f"{event_title}"
-    )
+
+    # Feature layers list (in order they appear in EONET results)
+    feature_layers = []
+
+    # Create a layer for each feature
+    for feature in features:
+        # Feature category and title
+        feature_category = feature["properties"]["categories"][0]["id"]
+        feature_title = feature["properties"]["title"]
+
+        # Feature geometry
+        feature_geom_as_wkt = f"{feature["type"].upper()}({",".join([f"{c[0]} {c[1]}" for c in feature["coordinates"]])})"
+        feature_geom_bbox = loads(feature_geom_as_wkt).bounds
+
+        # Create layers
+        icon_layer = image_layer(
+            url=f"../../util/visualization/assets/natural-events/{_map_category_to_icon(feature_category)}",
+            extent=list(feature_geom_bbox),
+            opacity=0.8,
+            name=f"{feature_title}"
+        )
+        event_geometry_layer = vector_layer(
+            coords=feature["coordinates"],
+            color=fill,
+            stroke_color=stroke,
+            stroke_width=stroke_width,
+            radius=radius,
+            name=f"{feature_title}"
+        )
+
+        feature_layers.append(event_geometry_layer)
+        feature_layers.append(icon_layer)
 
     # Create MapSpec
     spec = MapSpec(
         title=f"{event_title}",
         subtitle=f"{event_desc}",
         bounds=world_bbox,
-        layers=[base_map_layer, event_geometry_layer, icon_layer]
+        layers=[base_map_layer, *feature_layers]
     )
 
     # Create the map
     return build_map_result({}, title=f"{event_title} Location & Path", custom_spec=spec)
 
 
-def _build_response(results: dict) -> dict:
+def _build_response(results: dict, map_view: dict | None) -> dict:
     """Builds the tool response using the fetched EONET data."""
     try:
         if ("features" in results) and ("type" in results):
@@ -84,11 +127,13 @@ def _build_response(results: dict) -> dict:
                     status=SearchStatus.NO_RESULTS,
                     error_message=None,
                     data={},
+                    map_view={},
                 ).model_dump()
             return GetEventsOutput(
                 status=SearchStatus.SUCCESS,
                 error_message=None,
                 data=results,
+                map_view=map_view if map_view else {},
             ).model_dump()
         raise EONETError("Unexpected response shape: 'features' and/or 'type' keys missing.")
     except (ValueError, TypeError, EONETError) as e:
@@ -152,6 +197,7 @@ def get_events(  # pylint: disable=too-many-arguments
         logger.warning("get_events input validation failed: %s", e)
         raise ToolError(f"get_events {type(e).__name__}: {str(e)}") from e
 
+    # Get results
     try:
         results = events(
             params.model_dump(), True
@@ -160,4 +206,8 @@ def get_events(  # pylint: disable=too-many-arguments
         logger.error("EONET API request failed: %s", e)
         raise ToolError(f"Could not retrieve results from EONET: {str(e)}") from e
 
+    # Create the map
+    map_view = _build_event_event_prefab_app()
+
+    # Return structured results
     return _build_response(results)

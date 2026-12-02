@@ -148,4 +148,4 @@ class GetEventsOutput(BaseToolOutput):
     """Output model for get_events."""
 
     data: dict = Field({}, description="GeoJSON results from EONET")
-    map_view: PrefabApp | None = Field(None, description="Optional Prefab map view of the event(s)")
+    map_view: dict = Field({}, description="Optional map view of EONET results")
