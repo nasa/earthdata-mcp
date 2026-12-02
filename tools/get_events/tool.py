@@ -36,18 +36,18 @@ logger = logging.getLogger(__name__)
 
 
 def _build_event_event_prefab_app(
-        geometry: dict,
-        icon_path: str,
-        event_title: str,
-        event_desc: str,
-        fill: str = "rgba(255,255,255,1.0)",
-        stroke: str = "rgba(255,255,255,1.0)",
-        radius: int = 6,
-        stroke_thickness: float = 1.5,
-) -> PrefabApp:
-    """Create an event's PrefabApp map view."""
+    geometry: dict,
+    icon_path: str,
+    event_title: str,
+    event_desc: str,
+    fill: str = "rgba(255,255,255,1.0)",
+    stroke: str = "rgba(255,255,255,1.0)",
+    radius: int = 6,
+    stroke_thickness: float = 1.5,
+) -> dict:
+    """Create an event's PrefabApp map."""
     # World topographic base map
-    base_map = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
+    base_map = "https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_v2/VectorTileServer"
 
     # World extents
     world_bbox = [-180, -90, 180, 90]
@@ -72,7 +72,7 @@ def _build_event_event_prefab_app(
     )
 
     # Create the map
-    map_structure = build_map_result({}, title=f"{event_title} Location & Path", custom_spec=spec)
+    return build_map_result({}, title=f"{event_title} Location & Path", custom_spec=spec)
 
 
 def _build_response(results: dict) -> dict:

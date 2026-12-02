@@ -11,7 +11,7 @@ def build_map_result(
     data: dict = {},
     collection_id: str = None,
     title: str = "Results Map",
-    custom_spec: MapSpec = None
+    custom_spec: MapSpec = None,
 ) -> dict:
     """Return a ToolResult with a Prefab map card."""
     from fastmcp.tools.base import ToolResult
