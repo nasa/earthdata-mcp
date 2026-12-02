@@ -45,7 +45,6 @@ MCP_PATH = "/mcp/v1"
 
 # Loopback patterns always allowed (Claude Desktop/Code, local MCP CLIs).
 _LOOPBACK_REDIRECT_URIS = ["http://localhost:*", "http://127.0.0.1:*"]
-# _LOOPBACK_REDIRECT_URIS = []
 
 # IDE clients we don't use these right now because we don't have a hosted MCP client, but we may in the future. These are the redirect URIs for the hosted MCP clients that we know of.
 # VSCode MCP extension
