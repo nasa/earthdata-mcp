@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from models.pagination import CursorParam, FieldsParam, LimitParam
 from models.tools.cmr_search import BaseCmrSearchOutput
+from models.tools.get_events import SpatialGeoJSONGeometryParam
 
 CollectionConceptIdParam = Annotated[
     str,
@@ -154,7 +155,7 @@ class GetGranulesInput(BaseModel):
     collection_concept_id: CollectionConceptIdParam
     temporal_start_date: TemporalStartDateParam = None
     temporal_end_date: TemporalEndDateParam = None
-    spatial_geometry: SpatialWktGeometryParam | dict = None
+    spatial_geometry: SpatialWktGeometryParam | SpatialGeoJSONGeometryParam = None
     cloud_cover_min: CloudCoverMinParam = None
     cloud_cover_max: CloudCoverMaxParam = None
     day_night_flag: DayNightFlagParam = None

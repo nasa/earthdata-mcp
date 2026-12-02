@@ -24,6 +24,7 @@ from models.tools.get_granules import (
     TemporalEndDateParam,
     TemporalStartDateParam,
 )
+from models.tools.get_events import SpatialGeoJSONGeometryParam
 from util.cmr.client import CMRError, search_cmr
 from util.cmr.search_tools import (
     build_spatial_files,
@@ -42,7 +43,7 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
     collection_concept_id: CollectionConceptIdParam,
     temporal_start_date: TemporalStartDateParam = None,
     temporal_end_date: TemporalEndDateParam = None,
-    spatial_geometry: SpatialWktGeometryParam | dict = None,
+    spatial_geometry: SpatialWktGeometryParam | SpatialGeoJSONGeometryParam = None,
     cloud_cover_min: CloudCoverMinParam = None,
     cloud_cover_max: CloudCoverMaxParam = None,
     day_night_flag: DayNightFlagParam = None,
@@ -83,7 +84,7 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
     if temporal_end_date:
         metadata["temporal_end_date"] = temporal_end_date
     if spatial_geometry:
-        spatial_str = json.dumps(spatial_geometry) if type(spatial_geometry) == dict else spatial_geometry
+        spatial_str = json.dumps(spatial_geometry) if type(spatial_geometry) == SpatialGeoJSONGeometryParam else spatial_geometry
         metadata["spatial_geometry"] = (
             spatial_str[:200] + "..."
             if len(spatial_str) > 200

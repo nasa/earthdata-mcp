@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from models.pagination import CursorParam, FieldsParam, LimitParam
 from models.tools.cmr_search import BaseCmrSearchOutput
+from models.tools.get_events import SpatialGeoJSONGeometryParam
 
 KeywordParam = Annotated[
     str | None,
@@ -209,7 +210,7 @@ class GetCollectionsInput(BaseModel):
     provider: ProviderParam = None
     temporal_start_date: TemporalStartDateParam = None
     temporal_end_date: TemporalEndDateParam = None
-    spatial_geometry: SpatialWktGeometryParam | dict = None
+    spatial_geometry: SpatialWktGeometryParam | SpatialGeoJSONGeometryParam = None
     platform: PlatformParam
     instrument: InstrumentParam
     processing_level_id: ProcessingLevelIdParam
