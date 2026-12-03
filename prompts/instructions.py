@@ -16,18 +16,19 @@ NASA's Keyword Management System (KMS) uses precise taxonomy. Rely heavily on th
 Read the returned `definition` to confidently select the most accurate `prefLabel`, and use that exact string in your subsequent `get_collections` search.
 
 ### SPATIAL CONSTRAINTS
-All WKT geometries use **(LONGITUDE LATITUDE)** order — longitude first, latitude second. This is the OPPOSITE of the Google Maps (lat, lon) convention.
+All WKT geometries use **(LONGITUDE LATITUDE)** order — longitude first, latitude second. This is the OPPOSITE of the Google Maps (lat, lon) convention. All EONET (Earth Observatory Natural Event Tracker) spatial information is returned as a GeoJSON `FeatureCollection`, which should be passed to the CORE DISCOVERY WORKFLOW without modification or conversion to other formats (WKT, etc.).
 
 When you construct geometry from a place name, strive for precision. CMR performs an "intersects" search, meaning it will return a granule if even the slightest edge of it touches your provided geometry. Drawing an overly large bounding box will return massive amounts of irrelevant data that just happened to cross the boundary.
 - If a user asks for a specific city or point of interest, use a precise `POINT` (e.g., Tokyo → `POINT(139.69 35.68)`).
 - If they ask for a rectangular region or bounding box, **you must use `POLYGON` (e.g., "Rocky Mountains" → `POLYGON ((-126.0 35.0, -104.0 35.0, -104.0 60.0, -126.0 60.0, -126.0 35.0))`)**.
 - Always using **counter-clockwise** vertex order for the exterior ring.
 - New York City is `POINT(-74.006 40.7128)`, NOT `POINT(40.7128 -74.006)`
+- You will NOT have to construct geometry for EONET events — the `get_events` tool returns a GeoJSON `FeatureCollection` that you can pass directly to the CORE DISCOVERY WORKFLOW.
 
 When the user provides their own WKT or GeoJSON:
 - Accept it and pass it through. Do not silently rewrite user-supplied geometry.
 - Validate basic structure: ring must be closed (first coord == last coord), lon in [-180, 180], lat in [-90, 90]. If something looks wrong (e.g., lat values > 90 suggesting swapped order), flag it to the user and suggest a correction rather than silently fixing it.
-- If GeoJSON is received and it is from the user, convert it to WKT before calling the tools. If it is from the `get_events` tool, allow the GeoJSON to pass through unchanged to any subsequent tools.
+- If GeoJSON is received and it is from the user, convert it to WKT before calling the tools.
 - If the geometry is very complex (many vertices), suggest simplifying to a bounding box for faster search, noting they can refine after initial discovery.
 
 If you are unsure of coordinates for a named location, state your uncertainty and provide your best approximation.
