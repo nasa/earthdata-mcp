@@ -149,7 +149,7 @@ def _make_eval_context(**kwargs) -> tuple[EvaluatorContext, list[ToolCall]]:
 
 # --- EVALUATOR 1: DeepEval LLM Test Case Judge ---
 @observe(as_type="evaluator")
-def deepeval_mcp_use_judge(**kwargs):
+async def deepeval_mcp_use_judge(**kwargs):
     """Evaluates multi-turn tool usage using AWS Bedrock as an LLM judge."""
     agent_result = _get_agent_result(**kwargs)
     mcp_tools_called = [
@@ -182,7 +182,7 @@ def deepeval_mcp_use_judge(**kwargs):
         include_reason=True,
         async_mode=True,
     )
-    metric.measure(convo_test_case)
+    await metric.a_measure(convo_test_case)
 
     return Evaluation(name="deepeval_mcp_alignment", value=metric.score, comment=metric.reason)
 
