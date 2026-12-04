@@ -2,7 +2,7 @@
 
 import logging
 
-from fastmcp.exceptions import ToolError
+from fastmcp.exceptions import ToolError, ValidationError
 from langfuse import observe
 from shapely.wkt import loads
 from util.mcp_apps import build_map_result
@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 
 def _map_category_to_icon(category: Category) -> str:
-    """Map EONET category to icon name."""
+    """Map EONET category to icon file name."""
     category_icon_map = {
         "drought": "icon-dust-and-haze.svg",
         "dustHaze": "icon-dust-and-haze.svg",
@@ -54,11 +54,8 @@ def _map_category_to_icon(category: Category) -> str:
     return category_icon_map[category]
 
 
-def _build_event_event_prefab_app(
+def _build_event_prefab_app(
     features: list[dict],
-    geometry: dict,
-    event_title: str,
-    event_desc: str,
     fill: str = "rgba(255,255,255,1.0)",
     stroke: str = "rgba(255,255,255,1.0)",
     radius: int = 6,
@@ -92,7 +89,7 @@ def _build_event_event_prefab_app(
             url=f"../../util/visualization/assets/natural-events/{_map_category_to_icon(feature_category)}",
             extent=list(feature_geom_bbox),
             opacity=0.8,
-            name=f"{feature_title}"
+            name=f"{feature_title} - icon"
         )
         event_geometry_layer = vector_layer(
             coords=feature["coordinates"],
@@ -100,7 +97,7 @@ def _build_event_event_prefab_app(
             stroke_color=stroke,
             stroke_width=stroke_width,
             radius=radius,
-            name=f"{feature_title}"
+            name=f"{feature_title} - geometry"
         )
 
         feature_layers.append(event_geometry_layer)
@@ -108,17 +105,17 @@ def _build_event_event_prefab_app(
 
     # Create MapSpec
     spec = MapSpec(
-        title=f"{event_title}",
-        subtitle=f"{event_desc}",
+        title=f"Location and/or Path Data",
+        subtitle="",
         bounds=world_bbox,
         layers=[base_map_layer, *feature_layers]
     )
 
     # Create the map
-    return build_map_result({}, title=f"{event_title} Location & Path", custom_spec=spec)
+    return build_map_result({"desc": "PrefabApp for `get_events` tool output"}, title=f"EONET Events Map Visualization", custom_spec=spec)
 
 
-def _build_response(results: dict, map_view: dict | None) -> dict:
+def _build_response(results: dict) -> dict:
     """Builds the tool response using the fetched EONET data."""
     try:
         if ("features" in results) and ("type" in results):
@@ -129,16 +126,25 @@ def _build_response(results: dict, map_view: dict | None) -> dict:
                     data={},
                     map_view={},
                 ).model_dump()
+            map_view = {}
+            try:
+                map_view = _build_event_prefab_app(results["features"])
+            except (ValueError, TypeError) as e:
+                logger.warning("Map view could not be built: %s", e)
+                raise ToolError(f"Map components were malformed: {str(e)}") from e
+            except ValidationError as e:
+                logger.warning("Map view could not be built: %s", e)
+                raise ToolError(f"Failed to create MapSpec: {str(e)}") from e
             return GetEventsOutput(
                 status=SearchStatus.SUCCESS,
                 error_message=None,
                 data=results,
-                map_view=map_view if map_view else {},
+                map_view=map_view,
             ).model_dump()
         raise EONETError("Unexpected response shape: 'features' and/or 'type' keys missing.")
-    except (ValueError, TypeError, EONETError) as e:
-        logger.error("Results could not be saved: %s", e)
-        raise ToolError(f"Attempting to save malformed results: {str(e)}") from e
+    except (ValueError, TypeError, EONETError, ValidationError) as e:
+        logger.error("Output could not be saved: %s", e)
+        raise ToolError(f"Attempting to process malformed output: {str(e)}") from e
 
 
 @observe(name="get_events")
@@ -205,9 +211,6 @@ def get_events(  # pylint: disable=too-many-arguments
     except EONETError as e:
         logger.error("EONET API request failed: %s", e)
         raise ToolError(f"Could not retrieve results from EONET: {str(e)}") from e
-
-    # Create the map
-    map_view = _build_event_event_prefab_app()
 
     # Return structured results
     return _build_response(results)
