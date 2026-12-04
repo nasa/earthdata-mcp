@@ -55,7 +55,6 @@ _DEFAULT_HTTPS_REDIRECT_URIS = [
     "https://claude.ai/api/mcp/auth_callback",
     "https://claude.com/api/mcp/auth_callback",
     # Gemini
-    "https://vertexaisearch.cloud.google.com/oauth-redirect",  # Less convinced of this one but, need a google enterprise account
     "https://gemini.google.com/customize/connectors",
     # Chatgpt
     "https://chatgpt.com/connector_platform_oauth_redirect",
