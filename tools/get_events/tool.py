@@ -5,6 +5,8 @@ import logging
 from fastmcp.exceptions import ToolError, ValidationError
 from langfuse import observe
 from shapely.wkt import loads
+from shapely.geometry.point import Point
+from shapely.geometry.polygon import Polygon
 from util.mcp_apps import build_map_result
 from util.visualization import MapSpec
 from util.visualization.layers import image_layer, vector_layer
@@ -81,8 +83,17 @@ def _build_event_prefab_app(
         feature_title = feature["properties"]["title"]
 
         # Feature geometry
-        feature_geom_as_wkt = f"{feature["type"].upper()}({",".join([f"{c[0]} {c[1]}" for c in feature["geometry"]["coordinates"]])})"
-        feature_geom_bbox = loads(feature_geom_as_wkt).bounds
+        feature_geom = None
+        try:
+            if feature["geometry"]["type"] == "Point":
+                feature_geom = Point(feature["geometry"]["coordinates"])
+            else:
+                feature_geom = Polygon(feature["geometry"]["coordinates"][0])
+        except (ValueError, TypeError) as e:
+            logger.warning("Feature geometry could not be created: %s", e)
+            raise ToolError(f"Could not extract geometry bounds for feature icon layer: {str(e)}") from e
+            
+        feature_geom_bbox = feature_geom.bounds
 
         # Create layers
         icon_layer = image_layer(
