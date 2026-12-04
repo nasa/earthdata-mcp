@@ -103,5 +103,7 @@ module "application" {
 
   harmony_env       = var.harmony_env
 
+  extra_allowed_https_redirect_uris = var.extra_allowed_https_redirect_uris
+
   tags = var.tags
 }
