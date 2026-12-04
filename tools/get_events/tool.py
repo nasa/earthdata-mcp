@@ -76,7 +76,7 @@ def _build_event_prefab_app(
 
     # Create a layer for each feature
     for feature in features:
-        # Feature category and title
+        # Feature category, title, and description
         feature_category = feature["properties"]["categories"][0]["id"]
         feature_title = feature["properties"]["title"]
 
