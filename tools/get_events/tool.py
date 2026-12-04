@@ -76,12 +76,12 @@ def _build_event_prefab_app(
 
     # Create a layer for each feature
     for feature in features:
-        # Feature category, title, and description
+        # Feature category and title
         feature_category = feature["properties"]["categories"][0]["id"]
         feature_title = feature["properties"]["title"]
 
         # Feature geometry
-        feature_geom_as_wkt = f"{feature["type"].upper()}({",".join([f"{c[0]} {c[1]}" for c in feature["coordinates"]])})"
+        feature_geom_as_wkt = f"{feature["type"].upper()}({",".join([f"{c[0]} {c[1]}" for c in feature["geometry"]["coordinates"]])})"
         feature_geom_bbox = loads(feature_geom_as_wkt).bounds
 
         # Create layers
@@ -92,7 +92,7 @@ def _build_event_prefab_app(
             name=f"{feature_title} - icon"
         )
         event_geometry_layer = vector_layer(
-            coords=feature["coordinates"],
+            coords=feature["geometry"]["coordinates"],
             color=fill,
             stroke_color=stroke,
             stroke_width=stroke_width,
