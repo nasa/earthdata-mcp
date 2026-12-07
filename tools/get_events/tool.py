@@ -3,8 +3,8 @@
 import logging
 
 from fastmcp.exceptions import ToolError, ValidationError
+from fastmcp.tools.base import ToolResult
 from langfuse import observe
-from shapely.wkt import loads
 from shapely.geometry.point import Point
 from shapely.geometry.polygon import Polygon
 from util.mcp_apps import build_map_result
@@ -92,7 +92,7 @@ def _build_event_prefab_app(
         except (ValueError, TypeError) as e:
             logger.warning("Feature geometry could not be created: %s", e)
             raise ToolError(f"Could not extract geometry bounds for feature icon layer: {str(e)}") from e
-            
+
         feature_geom_bbox = feature_geom.bounds
 
         # Create layers
@@ -116,14 +116,14 @@ def _build_event_prefab_app(
 
     # Create MapSpec
     spec = MapSpec(
-        title=f"Location and/or Path Data",
+        title="Location and/or Path Data",
         subtitle="",
         bounds=world_bbox,
         layers=[base_map_layer, *feature_layers]
     )
 
     # Create the map
-    return build_map_result({"desc": "PrefabApp for `get_events` tool output"}, title=f"EONET Events Map Visualization", custom_spec=spec)
+    return build_map_result({"desc": "PrefabApp for `get_events` tool output"}, title="EONET Events Map Visualization", custom_spec=spec)
 
 
 def _build_response(results: dict) -> dict:
@@ -135,9 +135,9 @@ def _build_response(results: dict) -> dict:
                     status=SearchStatus.NO_RESULTS,
                     error_message=None,
                     data={},
-                    map_view={},
+                    map_view=None,
                 ).model_dump()
-            map_view = {}
+            map_view: ToolResult = None
             try:
                 map_view = _build_event_prefab_app(results["features"])
             except (ValueError, TypeError) as e:

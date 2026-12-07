@@ -8,7 +8,7 @@ from util.visualization import MapSpec, map_card
 
 
 def build_map_result(
-    data: dict = {},
+    data: dict,
     collection_id: str = None,
     title: str = "Results Map",
     custom_spec: MapSpec = None,
