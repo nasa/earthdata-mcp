@@ -375,3 +375,55 @@ class TestImportTimeErrorHandling:
                 # Now try to import server - it should raise the exception
                 with pytest.raises(Exception, match="Tool loading failed"):
                     import server as _  # noqa: F401  # pylint: disable=reimported,import-outside-toplevel
+
+
+class TestExtraAllowedRedirectUris:
+    """Test parsing of EXTRA_ALLOWED_HTTPS_REDIRECT_URIS (comma-separated, set from Bamboo)."""
+
+    EXTRA_REDIRECT = "https://extra.example.com/callback"
+
+    @pytest.fixture(autouse=True)
+    def _restore_server(self):
+        """Make server reloadable, and reload it afterwards so the patched env doesn't leak.
+
+        TestImportTimeErrorHandling deletes "server" from sys.modules, and
+        importlib.reload() raises ImportError for a module that isn't there.
+        """
+        sys.modules["server"] = server
+        yield
+        importlib.reload(server)
+
+    @pytest.mark.parametrize(
+        "raw, expected",
+        [
+            ("", []),
+            ("   ", []),
+            ("https://a.example/cb", ["https://a.example/cb"]),
+            (
+                " https://a.example/cb , https://b.example/* ,,",
+                ["https://a.example/cb", "https://b.example/*"],
+            ),
+        ],
+    )
+    def test_parses_comma_separated_value(self, raw, expected):
+        """Whitespace and empty entries are dropped, and extras are appended to the defaults."""
+        with patch.dict("os.environ", {"EXTRA_ALLOWED_HTTPS_REDIRECT_URIS": raw}):
+            # Reload module in-place to trigger initialization without breaking patch references
+            importlib.reload(server)
+
+        # pylint: disable=protected-access
+        assert expected == server._EXTRA_HTTPS_REDIRECT_URIS
+        assert (
+            server._LOOPBACK_REDIRECT_URIS + server._DEFAULT_HTTPS_REDIRECT_URIS + expected
+        ) == server.ALLOWED_CLIENT_REDIRECT_URIS
+
+    def test_extra_redirect_uri_is_accepted_at_register(self):
+        """End to end: a URI only in the env var is accepted by /register."""
+        with patch.dict("os.environ", {"EXTRA_ALLOWED_HTTPS_REDIRECT_URIS": self.EXTRA_REDIRECT}):
+            # Reload module in-place to trigger initialization without breaking patch references
+            importlib.reload(server)
+
+        client = TestClient(server.app, follow_redirects=False)
+        response = _register(client, "", self.EXTRA_REDIRECT)
+
+        assert response.status_code == 201, response.text

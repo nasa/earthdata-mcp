@@ -291,7 +291,7 @@ resource "aws_ecs_task_definition" "mcp" {
         },
         {
           name  = "EXTRA_ALLOWED_HTTPS_REDIRECT_URIS"
-          value = join(",", var.extra_allowed_https_redirect_uris)
+          value = var.extra_allowed_https_redirect_uris
         }
       ]
 

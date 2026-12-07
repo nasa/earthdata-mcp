@@ -209,7 +209,7 @@ variable "harmony_env" {
 }
 
 variable "extra_allowed_https_redirect_uris" {
-  description = "Additional HTTPS redirect URI patterns (supports *) for hosted MCP clients. Loopback is always allowed."
-  type        = list(string)
-  default     = []
+  description = "Comma-separated additional HTTPS redirect URI patterns (supports *) for hosted MCP clients. Loopback is always allowed."
+  type        = string
+  default     = ""
 }
