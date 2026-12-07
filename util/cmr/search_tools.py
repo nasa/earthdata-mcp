@@ -4,13 +4,14 @@ import json
 import logging
 from datetime import datetime
 from io import BytesIO
-from geojson import loads, dumps, GeoJSON, FeatureCollection
 from typing import Any
 
+from geojson import FeatureCollection, GeoJSON, dumps, loads
 from shapely import make_valid, orient_polygons
 from shapely import wkt as shapely_wkt
 from shapely.errors import GEOSException
 from shapely.geometry import mapping
+
 from util.cmr.client import search_cmr
 from util.temporal import extract_temporal_extent, parse_iso_datetime
 
@@ -92,11 +93,13 @@ def build_spatial_files(geometry: str | dict | None) -> dict[str, Any] | None:
     shapefile_name = "shapefile"
     if not geometry:
         return None
-    
-    if type(geometry) == dict:
+
+    if isinstance(geometry, dict):
         try:
-            geo_obj = GeoJSON.to_instance(geometry, FeatureCollection, strict=True) # Attempt to convert to GeoJSON
-            if geo_obj.is_valid: # Validate and prepare shapefile input
+            geo_obj = GeoJSON.to_instance(
+                geometry, FeatureCollection, strict=True
+            )  # Attempt to convert to GeoJSON
+            if geo_obj.is_valid:  # Validate and prepare shapefile input
                 payload = dumps(geometry).encode("utf-8")
                 shapefile_name = "geometry.geojson"
         except (ValueError, TypeError, AttributeError) as e:
@@ -104,7 +107,7 @@ def build_spatial_files(geometry: str | dict | None) -> dict[str, Any] | None:
     else:
         geometry_str_json = None
         try:
-            geometry_str_json = loads(geometry) # Attempt to parse geometry JSON from string
+            geometry_str_json = loads(geometry)  # Attempt to parse geometry JSON from string
         except json.JSONDecodeError:
             logger.debug("Geometry was not valid JSON. Attempting to parse WKT instead")
 
@@ -116,26 +119,30 @@ def build_spatial_files(geometry: str | dict | None) -> dict[str, Any] | None:
             if not shapely_geometry.is_valid:
                 shapely_geometry = make_valid(shapely_geometry)
             shapely_geometry = _normalize_geometry_for_cmr(shapely_geometry)
-        
+
             point_count = _count_geometry_points(shapely_geometry)
             if point_count > _CMR_MAX_POINTS:
                 raise ValueError(
                     f"Geometry has {point_count:,} points, exceeding the CMR shapefile limit of "
                     f"{_CMR_MAX_POINTS:,}. Simplify the geometry before searching."
                 )
-        
+
             geojson = {
                 "type": "FeatureCollection",
-                "features": [{"type": "Feature", "geometry": mapping(shapely_geometry), "properties": {}}],
+                "features": [
+                    {"type": "Feature", "geometry": mapping(shapely_geometry), "properties": {}}
+                ],
             }
-        
+
             payload = json.dumps(geojson).encode("utf-8")
         else:
             geo_obj_from_str = None
             try:
                 # Successfully parsed JSON, now attempt to convert to GeoJSON
-                geo_obj_from_str = GeoJSON.to_instance(geometry_str_json, FeatureCollection, strict=True)
-                if geo_obj_from_str.is_valid: # Validate and prepare shapefile input
+                geo_obj_from_str = GeoJSON.to_instance(
+                    geometry_str_json, FeatureCollection, strict=True
+                )
+                if geo_obj_from_str.is_valid:  # Validate and prepare shapefile input
                     payload = geometry.encode("utf-8")
                     shapefile_name = "geometry.geojson"
             except (ValueError, TypeError, AttributeError) as e:
@@ -146,7 +153,7 @@ def build_spatial_files(geometry: str | dict | None) -> dict[str, Any] | None:
             f"Shapefile payload is {len(payload):,} bytes, exceeding the CMR limit of "
             f"{_CMR_MAX_BYTES:,} bytes. Simplify the geometry before searching."
         )
-    
+
     return {"shapefile": (f"{shapefile_name}", BytesIO(payload), "application/geo+json")}
 
 

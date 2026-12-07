@@ -33,6 +33,7 @@ from util.cmr.search_tools import (
 )
 from util.langfuse import trace_update
 from util.pagination import apply_field_filter, encode_cursor, resolve_cursor
+from util.spatial import is_geojson_geometry
 
 logger = logging.getLogger(__name__)
 
@@ -91,11 +92,13 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
     if temporal_end_date:
         metadata["temporal_end_date"] = temporal_end_date
     if spatial_geometry:
-        spatial_str = json.dumps(spatial_geometry) if type(spatial_geometry) == SpatialGeoJSONGeometryParam else spatial_geometry
+        spatial_str = (
+            json.dumps(spatial_geometry)
+            if is_geojson_geometry(spatial_geometry)
+            else spatial_geometry
+        )
         metadata["spatial_geometry"] = (
-            spatial_str[:200] + "..."
-            if len(spatial_str) > 200
-            else spatial_str
+            spatial_str[:200] + "..." if len(spatial_str) > 200 else spatial_str
         )
 
     trace_update(
@@ -139,9 +142,7 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
         if params.has_granules is not None:
             search_params["has_granules"] = params.has_granules
 
-        temporal = format_temporal_range(
-            params.temporal_start_date, params.temporal_end_date
-        )
+        temporal = format_temporal_range(params.temporal_start_date, params.temporal_end_date)
         if temporal:
             search_params["temporal"] = temporal
 
@@ -164,10 +165,7 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
                 if isinstance(v, list):
                     normalized_cursor[k] = sorted(v)
 
-            if (
-                normalized_search != normalized_cursor
-                or spatial_wkt != params.spatial_geometry
-            ):
+            if normalized_search != normalized_cursor or spatial_wkt != params.spatial_geometry:
                 raise ToolError(
                     "get_collections CursorScopeError: Cursor parameters are query-scoped. "
                     "You cannot change search parameters when paginating."
@@ -213,9 +211,7 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
     cursor_payload = {"token": page.search_after, "params": search_params}
     if files:
         cursor_payload["spatial"] = (
-            params.spatial_geometry
-            if not params.cursor
-            else cursor_value.get("spatial")
+            params.spatial_geometry if not params.cursor else cursor_value.get("spatial")
         )
     next_cursor = (
         encode_cursor("cmr", cursor_payload)
