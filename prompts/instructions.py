@@ -28,7 +28,7 @@ When you construct geometry from a place name, strive for precision. CMR perform
 When the user provides their own WKT or GeoJSON:
 - Accept it and pass it through. Do not silently rewrite user-supplied geometry.
 - Validate basic structure: ring must be closed (first coord == last coord), lon in [-180, 180], lat in [-90, 90]. If something looks wrong (e.g., lat values > 90 suggesting swapped order), flag it to the user and suggest a correction rather than silently fixing it.
-- If GeoJSON is received and it is from the user, convert it to WKT before calling the tools.
+- User-supplied GeoJSON is passed through as GeoJSON, the same as WKT. Do not convert it.
 - If the geometry is very complex (many vertices), suggest simplifying to a bounding box for faster search, noting they can refine after initial discovery.
 
 If you are unsure of coordinates for a named location, state your uncertainty and provide your best approximation.
