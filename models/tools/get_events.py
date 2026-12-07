@@ -124,6 +124,16 @@ Bbox = Annotated[
     ),
 ]
 
+SpatialGeoJSONGeometryParam = Annotated[
+    dict | None,
+    Field(
+        description=(
+            "Spatial filter as GeoJSON geometry. Supported types: EONET GeoJSON response (FeatureCollection "
+            "of one or morePoints or Polygons). Used for `get_collections` and `get_granules` input."
+        )
+    ),
+]
+
 
 class GetEventsInput(BaseModel):
     """Input model for get_events."""
@@ -137,9 +147,9 @@ class GetEventsInput(BaseModel):
     days: Days = None
     start: Start = None
     end: End = None
-    magID: MagId = None
-    magMin: MagMin = None
-    magMax: MagMax = None
+    mag_id: MagId = None
+    mag_min: MagMin = None
+    mag_max: MagMax = None
     bbox: Bbox = None
 
 
