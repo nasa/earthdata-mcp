@@ -158,4 +158,4 @@ class GetEventsOutput(BaseToolOutput):
     """Output model for get_events."""
 
     data: dict = Field({}, description="GeoJSON results from EONET")
-    map_view: ToolResult | None = Field({}, description="Optional map view of EONET results")
+    map_view: ToolResult | None = Field(None, description="Optional map view of EONET results")
