@@ -1,0 +1,61 @@
+{
+    "name": "show_eonet_map",
+    "version": "1.0.0",
+    "description": "Receive results from `get_events` and display them on a map.",
+    "entry_function": "show_eonet_map",
+    "module": "tool",
+    "tags": [
+        "nasa",
+        "earthdata",
+        "eonet",
+        "events",
+        "visualization",
+        "map"
+    ],
+    "app": {
+        "csp_profile": "map"
+    },
+    "examples": {
+        "global_search": {
+            "description": "Call the map-building function on the input features.",
+            "params": {
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {
+                            "id": "EONET_1234",
+                            "title": "Example Event",
+                            "description": "This is an example event.",
+                            "link": "https://example.com/event/EONET_1234",
+                            "categories": [
+                                {
+                                    "id": 8,
+                                    "title": "Wildfires"
+                                }
+                            ],
+                            "sources": [
+                                {
+                                    "id": "NASA",
+                                    "url": "https://example.com/source/NASA"
+                                }
+                            ],
+                            "geometry": [
+                                {
+                                    "magnitudeValue": null,
+                                    "magnitudeUnit": null,
+                                    "date": "2023-01-01T00:00:00Z",
+                                    "type": "Point",
+                                    "coordinates": [-120.0, 35.0]
+                                }
+                            ]
+                        },
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": [-120.0, 35.0]
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

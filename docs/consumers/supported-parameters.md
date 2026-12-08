@@ -102,7 +102,6 @@ Searches for NRT natural events using the EONET (Earth Observatory Natural Event
 | Status | MCP Response Field | Description |
 |---|---|---|
 | ✅ | `data` | The raw JSON output sent directly by the EONET API. **Note: Only the `events/geojson` endpoint is supported, so results will contain GeoJSON-formatted event data** |
-| ✅ | `map_view` | A visualization of an event's location and/or path, implemented using PrefabApp. |
 
 ---
 
@@ -477,3 +476,20 @@ Cancels, pauses, or resumes a running or paused Harmony transformation job.
 
 ### Output Fields
 Same output model as [`get_transformation_job_status`](#get_transformation_job_status) (`GetTransformationJobStatusOutput`) — see that section's Output Fields table for the full field list (`job_id`, `status`, `message`, `progress`, `created_at`/`updated_at`, `links`, `total_hits`, `next_cursor`, `code`, `description`, etc.). The returned `status` reflects the job's state **immediately after** the requested action is applied (e.g., `canceled`, `paused`, `running`), not a final/terminal outcome if the action triggers further async processing. `code`/`description` are populated if input validation fails, if the control action itself fails (e.g., invalid state transition), or if Harmony's status response doesn't match the expected schema.
+
+---
+
+## `show_eonet_map`
+Takes event results from EONET and renders the feature geometry and corresponding icons of those events on a blank base map. These geometries are "markers" that show the location and path of EONET events.
+
+### Input Parameters
+| Status | MCP Argument | Description |
+|---|---|---|---|
+| ✅ | `features` | The `features` list contained in `get_events` tool results. |
+| ✅ | `fill` | The fill color of individual marker geometries. |
+| ✅ | `stroke` | The stroke color of individual marker geometries. |
+| ✅ | `radius` | The radius of a feature marker. |
+| ✅ | `stroke_width` | The width of a marker's stroke. |
+
+### Output
+A `ToolResult` containing a `PrefabApp` with fields for the map and additional text content.

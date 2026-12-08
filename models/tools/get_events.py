@@ -2,7 +2,6 @@
 
 from typing import Annotated, Literal
 
-from fastmcp.tools.base import ToolResult
 from pydantic import BaseModel, ConfigDict, Field
 
 from models.tools.cmr_search import BaseToolOutput
@@ -158,4 +157,3 @@ class GetEventsOutput(BaseToolOutput):
     """Output model for get_events."""
 
     data: dict = Field({}, description="GeoJSON results from EONET")
-    map_view: ToolResult | None = Field(None, description="Optional map view of EONET results")
