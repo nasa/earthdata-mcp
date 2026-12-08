@@ -7,9 +7,6 @@ from fastmcp.tools.base import ToolResult
 from langfuse import observe
 from shapely.geometry.point import Point
 from shapely.geometry.polygon import Polygon
-from util.mcp_apps import build_map_result
-from util.visualization import MapSpec
-from util.visualization.layers import image_layer, vector_layer
 
 from models.tools.cmr_search import SearchStatus
 from models.tools.get_events import (
@@ -27,11 +24,11 @@ from models.tools.get_events import (
     GetEventsInput,
     GetEventsOutput,
 )
-from util.eonet.client import (
-    EONETError,
-    events,
-)
+from util.eonet.client import EONETError, events
 from util.langfuse import trace_update
+from util.mcp_apps import build_map_result
+from util.visualization import MapSpec
+from util.visualization.layers import image_layer, vector_layer
 
 logger = logging.getLogger(__name__)
 

@@ -24,6 +24,7 @@ dependencies = [
     "httpx>=0.28.1",
     "harmony-py>=1.0",
     "geojson>=3.3.0",
+    "pylint>=3.0.0",
 ]
 
 [project.optional-dependencies]
