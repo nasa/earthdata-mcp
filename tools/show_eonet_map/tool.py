@@ -70,7 +70,7 @@ def show_eonet_map(
         raise ToolError(f"show_eonet_map {type(e).__name__}: {str(e)}") from e
 
     # World topographic base map
-    base_map = "https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_v2/VectorTileServer"
+    base_map = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
 
     # World extents
     world_bbox = [-180, -90, 180, 90]
