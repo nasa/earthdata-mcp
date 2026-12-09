@@ -24,6 +24,9 @@
 # prompts/
 !prompts/
 
+# assets/
+!assets/
+
 # Exclude artifacts from allowed dirs
 **/__pycache__
 **/*.pyc
