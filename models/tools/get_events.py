@@ -157,3 +157,4 @@ class GetEventsOutput(BaseToolOutput):
     """Output model for get_events."""
 
     data: dict = Field({}, description="GeoJSON results from EONET")
+    renderable_geometry: list[list[float]] = Field([], description="Contains the coordinates of the tool result's geometry")

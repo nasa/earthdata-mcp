@@ -3,9 +3,11 @@
 import logging
 
 from fastmcp.exceptions import ToolError
+from fastmcp.tools.base import ToolResult
+from mcp.types import TextContent, JSONRPCResponse
 from langfuse import observe
+from prefab_ui import PrefabApp
 
-from models.tools.cmr_search import SearchStatus
 from models.tools.get_events import (
     Source,
     Category,
@@ -19,12 +21,35 @@ from models.tools.get_events import (
     MagMax,
     Bbox,
     GetEventsInput,
-    GetEventsOutput,
 )
 from util.eonet.client import EONETError, events
 from util.langfuse import trace_update
+from util.visualization import MapSpec, map_card
 
 logger = logging.getLogger(__name__)
+
+
+def _create_layers(geojson):
+    """Builds a set of layers for a `FeatureCollection`"""
+    # Event icons
+    category_icon_map = {
+        "drought": "icon-dust-and-haze.svg",
+        "dustHaze": "icon-dust-and-haze.svg",
+        "earthquakes": "icon-dust-and-haze.svg",
+        "floods": "icon-floods.svg",
+        "landslides": "icon-dust-and-haze.svg",
+        "manmade": "icon-manmade.svg",
+        "seaLakeIce": "icon-sea-and-lake-ice.svg",
+        "severeStorms": "icon-severe-storms.svg",
+        "snow": "icon-snow.svg",
+        "tempExtremes": "icon-wildfires.svg",
+        "volcanoes": "icon-volcanoes.svg",
+        "waterColor": "icon-water-color.svg",
+        "wildfires": "icon-wildfires.svg"
+    }
+
+    
+
 
 
 def _build_response(results: dict) -> dict:
@@ -32,16 +57,29 @@ def _build_response(results: dict) -> dict:
     try:
         if ("features" in results) and ("type" in results):
             if len(results["features"]) == 0:
-                return GetEventsOutput(
-                    status=SearchStatus.NO_RESULTS,
-                    error_message=None,
-                    data={},
-                ).model_dump()
-            return GetEventsOutput(
-                status=SearchStatus.SUCCESS,
-                error_message=None,
-                data=results,
-            ).model_dump()
+                return ToolResult(
+                    content=[TextContent(type="text", text="No events were found.")],
+                    structured_content={},
+                )
+
+            # World extents
+            world_bbox = [-180, -90, 180, 90]
+
+            # Create the layers
+            feature_layers = _create_layers(results)
+
+            # Create MapSpec
+            spec = MapSpec(
+                title="EONET Results Map Visualization",
+                subtitle="",
+                bounds=world_bbox,
+                layers=[*feature_layers]
+            )
+
+            return ToolResult(
+                content=[JSONRPCResponse(result=results)],
+                structured_content=PrefabApp(title=spec.title, view=map_card(spec)),
+            )
         raise EONETError("Unexpected response shape: 'features' and/or 'type' keys missing.")
     except (ValueError, TypeError, EONETError) as e:
         logger.error("Results could not be saved: %s", e)
