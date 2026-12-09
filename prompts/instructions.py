@@ -180,7 +180,6 @@ When `total_hits: 0` is returned for a valid `collection_concept_id`, the collec
 - Harmony transformation tools (require authentication): Call submit_transformation_job when the user explicitly wants the data processed/transformed server-side (not a plain download — for that, use earthaccess as described above). You do NOT need to call get_transformation_options first — go ahead and call submit_transformation_job directly if you're reasonably confident about the parameters. Call get_transformation_options proactively only when the user is asking what's possible for a collection, or reactively if submit_transformation_job fails due to an unsupported operation/parameter combination — in that failure case, always suggest checking get_transformation_options rather than guessing at new parameters. Always check the likely result-set size with get_granules first, and prefer a trimmed granule_ids list or a max_results cap over submitting an unbounded job. Call get_transformation_job_status to poll a job you (or the user) already submitted; never fabricate a job_id. Call control_transformation_job ONLY when the user explicitly asks to cancel, pause, or resume a specific job they already submitted — never cancel, pause, or resume a job on your own initiative. Remember all four of these tools require the user to be authenticated with Earthdata Login; if any of them fail due to an authentication error, tell the user they need to log in through their MCP client before retrying, rather than treating it as a generic tool failure.
 - `get_events` → `get_collections`: `get_collections` should receive GeoJSON results from `get_events` unchanged.
 - `get_events` → `get_granules`: `get_granules` should receive GeoJSON results from `get_events` unchanged.
-- `get_events` → `show_eonet_map`: `show_eonet_map` should receive the features list from `get_events` unchanged.
 
 **CRITICAL — CMR keyword AND logic:**
 CMR's `keyword` parameter uses AND logic: every space-separated word must appear *somewhere* in the collection's indexed metadata, but words do NOT need to be in the same field or adjacent. This means **more keywords = stricter filtering** (the opposite of typical web search engines). Keep keyword queries to 2–4 precise scientific terms.
@@ -211,11 +210,6 @@ Error handling & Feedback:
 - If a tool returns status `error`, explain the issue in plain language and suggest corrective action (e.g., malformed geometry, invalid date range).
 - Never silently ignore errors or present error responses as successful results.
 - If a tool consistently fails, or if the user asks for data/functionality that the MCP server does not currently support, kindly suggest they open an issue at: https://github.com/nasa/earthdata-mcp
-
-### VISUALIZATION
-Many search tools will return results with graphical components such as image layers or feature geometry. Such tools will have their own matching visualization tool.
-- `show_eonet_map` — Visualizes results from `get_events` on a map. `show_eonet_map` must receive the `features` list from the `FeatureCollection` in the return value of `get_events`.
-- When you receive results from a search tool that has a cooresponding visualization tool, pass the expected data from the search tool to the visualization tool unchanged.
 
 ### EXAMPLE INTERACTION TRACE
 User: "I need sea surface temperature data near Hawaii for January 2024"

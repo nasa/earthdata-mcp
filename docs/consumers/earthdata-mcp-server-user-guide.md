@@ -94,7 +94,6 @@ The Earthdata MCP Server configures the following tools to search across the CMR
 
 ### Visualization Tools
 
-*   **`show_eonet_map`**: Renders a blank base map with the feature geometry and icon of events returned by the `get_events` tool.
 *   **`show_map`**: Renders an interactive terra-map for a CMR collection. Loads GIBS satellite imagery automatically when the collection has GIBS layers registered in CMR. Raises an error if the collection has no GIBS imagery. Can also render a bare basemap with no collection.
 
 ### Data Transformation Tools (Harmony) (require Earthdata Login authentication — see Authentication)
