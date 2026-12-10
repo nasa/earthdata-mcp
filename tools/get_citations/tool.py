@@ -184,10 +184,7 @@ def get_citations(  # pylint: disable=too-many-return-statements
         if citation_page.search_after and len(citation_page.items) == params.limit
         else None
     )
-    if search_after is None and params.collection_concept_id:
-        real_total_hits = len(citation_ids) if citation_ids else citation_page.total_hits
-    else:
-        real_total_hits = citation_page.total_hits
+    real_total_hits = citation_page.total_hits
 
     response_dict = GetCitationsOutput(
         status=SearchStatus.SUCCESS,
