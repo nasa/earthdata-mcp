@@ -11,6 +11,12 @@
         "events",
         "search"
     ],
+    "app": { 
+        "csp_profile": "map",
+        "csp": {
+          "resource_domains": ["data:"]
+        }
+    },
     "examples": {
         "global_search": {
             "description": "Search for events across all categories, limiting to 5 results. Note: `None` strings are used to represent python `None` value.",

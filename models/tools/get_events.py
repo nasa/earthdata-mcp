@@ -4,8 +4,6 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from models.tools.cmr_search import BaseToolOutput
-
 CATEGORIES_TYPE = Literal[
     "drought",
     "dustHaze",
@@ -151,10 +149,3 @@ class GetEventsInput(BaseModel):
     mag_min: MagMin = None
     mag_max: MagMax = None
     bbox: Bbox = None
-
-
-class GetEventsOutput(BaseToolOutput):
-    """Output model for get_events."""
-
-    data: dict = Field({}, description="GeoJSON results from EONET")
-    renderable_geometry: list[list[float]] = Field([], description="Contains the coordinates of the tool result's geometry")

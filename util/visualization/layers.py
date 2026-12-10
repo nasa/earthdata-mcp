@@ -142,3 +142,35 @@ def vector_layer(
             "stroke_width": stroke_width,
         }),
     }
+
+def geojson_layer(
+    feature: dict,
+    icon: str,
+    event_id: str,
+    *,
+    color: str = "rgba(255,80,0,0.85)",
+    stroke_color: str = "#fff",
+    stroke_width: float = 1.5,
+    name: str = "layer",
+) -> dict:
+    """Vector layer for a single GeoJSON feature.
+
+    Args:
+        feature:      GeoJSON feature dict.
+        icon:         The data URL to the event's icon SVG
+        event_id:     Matches the layer's feature with an event result
+        color:        Fill color for each point in the feature.
+        stroke_color: Feature's stroke color.
+        name:         Layer name passed to ``addLayer``.
+    """
+    return {
+        "name": name,
+        "js": _js("geojson_layer.js", {
+            "feature": feature,
+            "icon": icon,
+            "event_id": event_id,
+            "color": color,
+            "stroke_color": stroke_color,
+            "stroke_width": stroke_width,
+        }),
+    }

@@ -79,7 +79,7 @@ Searches for datasets (collections) using scientific keywords, instruments, plat
 ---
 
 ## `get_events`
-Searches for NRT natural events using the EONET (Earth Observatory Natural Event Tracker) API.
+Searches for NRT natural events using the EONET (Earth Observatory Natural Event Tracker) API. Returns results in GeoJSON format.
 - **EONET Homepage:** [EONET Homepage](https://eonet.gsfc.nasa.gov/)
 - **EONET Documentation:** [EONET API (v3)](https://eonet.gsfc.nasa.gov/docs/v3)
 
@@ -101,8 +101,7 @@ Searches for NRT natural events using the EONET (Earth Observatory Natural Event
 ### Output Fields
 | Status | MCP Response Field | Description |
 |---|---|---|
-| ✅ | `data` | The raw JSON output sent directly by the EONET API. **Note: Only the `events/geojson` endpoint is supported, so results will contain GeoJSON-formatted event data** |
-| ✅ | `renderable_geometry` | A list containing all geometry coordinates of the features returned by `get_events`. Ordered FIRST by feature (event) ID ascending, then by feature date ascending. |
+| ✅ | `ToolResult` | Contains event results in GeoJSON format, as well as a Prefab app for visualizing the event locations/paths on a map. |
 
 ---
 

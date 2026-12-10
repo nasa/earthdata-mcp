@@ -1,53 +1,39 @@
 (async()=>{
 // @PARAMS@
-  const styles = {
-    'Point': new Style({
-      image: image,
-    }),
-    'Polygon': new Style({
-      stroke: new Stroke({
-        color: 'blue',
-        lineDash: [4],
-        width: 3,
-      }),
-      fill: new Fill({
-        color: 'rgba(0, 0, 255, 0.1)',
-      }),
-    }),
-  };
-  const icons = {
-    "drought": "icon-dust-and-haze.svg",
-    "dustHaze": "icon-dust-and-haze.svg",
-    "earthquakes": "icon-dust-and-haze.svg",
-    "floods": "icon-floods.svg",
-    "landslides": "icon-dust-and-haze.svg",
-    "manmade": "icon-manmade.svg",
-    "seaLakeIce": "icon-sea-and-lake-ice.svg",
-    "severeStorms": "icon-severe-storms.svg",
-    "snow": "icon-snow.svg",
-    "tempExtremes": "icon-wildfires.svg",
-    "volcanoes": "icon-volcanoes.svg",
-    "waterColor": "icon-water-color.svg",
-    "wildfires": "icon-wildfires.svg"
-  }
-  const ICON_SOURCE = "../assets/natural_events/"
   const styleFunction = function(feature) {
-    return styles[feature.getGeometry().getType()];
-  };
-  const iconFunction = function(category) {
-    return ICON_SOURCE + icons[category]
+    const type = feature.getGeometry().getType();
+
+    if (type === "Point") {
+      return new ol.style.Style({
+        image: new ol.style.Icon({
+          src: _P.icon
+        }),
+        text: new ol.style.Text({
+          text: _P.event_id
+        })
+      });
+    } else {
+      return new ol.style.Style({
+        fill: _P.color,
+        stroke: new ol.style.Stroke({
+          color: _P.stroke_color,
+          width: _P.stroke_width
+        }),
+        text: new ol.style.Text({
+          text: _P.event_id
+        })
+      });
+    }
   }
-  const geojsonSource = new VectorSource({
-    features: new GeoJSON().readFeatures(_P.features)
-  })
-  feature_layers = []
-  for (i = 0; i < geojsonSource.features.length; i++) {
-    featureIcon = new Feature({
-        geometry: new Point(geojsonSource.features[i])
-    })
-    featureLayer = new VectorLayer({
-        source: geojsonSource.features[i],
-        style: styleFunction
-    })
-  }
+  const featureSource = new ol.source.Vector.VectorSource({
+    features: [new ol.format.GeoJSON().readFeature(_P.feature, {
+        dataProjection: "EPSG:4326",
+        featureProjection: "EPSG:3857",
+      }
+    )]
+  });
+  return new ol.layer.Vector.VectorLayer({
+      source: featureSource,
+      style: styleFunction(featureSource.getFeatures())
+  });
 })()
