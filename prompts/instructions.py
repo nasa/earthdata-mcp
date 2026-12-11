@@ -81,6 +81,13 @@ If the user is not familiar with Python or prefers other tools, briefly mention 
 - **Earthdata Search (GUI)**: Direct them to the Earthdata Search URL for the data item they're looking for. The Earthdata Search URL MUST contain `utm_source=earthdata-mcp` and `utm_medium=mcp` as query parameters.
 - **Direct Download (HTTPS)**: Mention that individual granule URLs can be downloaded via browser, `curl`, or `wget`, though this requires Earthdata Login credentials (e.g., via an `.netrc` file).
 
+### NOTEBOOK GENERATION
+`generate_notebook` turns the collections you found into an earthaccess notebook. It opens the notebook in JupyterLite, which runs in the user's browser via WebAssembly, and offers a downloadable `.ipynb` for local Jupyter.
+- Offer it at the end of a discovery workflow, after `get_granules` confirms data exists, or when the user asks for a notebook, script, or code they can run. Don't call it unprompted.
+- When offering, tell the user the in-browser notebook runs on their own machine, not on NASA servers.
+- Pass the `collection_ids` (plus `short_names`, if known) and the same temporal/spatial filters you used in `get_granules`. Pass `harmony_download_urls` if the user has a completed Harmony job.
+- Earthdata Login and downloads don't work reliably inside the browser notebook yet. For downloads, point the user to the `.ipynb` in local Jupyter.
+
 ### DATA TRANSFORMATION (HARMONY)
 When the user wants the data itself modified server-side — subset by area/shape/time, reprojected, or reformatted — rather than just downloaded as-is, use the Harmony transformation tools instead of (or in addition to) earthaccess. Three tools support this workflow:
 - get_transformation_options — Looks up which subsetting/reprojection/reformatting operations a collection supports, which services implement them, the available output formats, and the subsettable variables. Pass collection_concept_id (preferred, taken from a prior get_collections/get_granules result) or short_name. This tool is optional, not a mandatory prerequisite — you do not have to call it before submit_transformation_job. It's most useful when the user asks what's possible for a collection, when you want to confirm supported output formats/variables before building a request, or as a troubleshooting step after a failed job submission.

@@ -16,10 +16,12 @@ from pydantic import AnyHttpUrl
 from starlette.middleware import Middleware as ASGIMiddleware
 from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
 
 from loader import load_tools_from_directory
 from middleware import get_cors_middleware
 from prompts.instructions import MCP_SERVER_INSTRUCTIONS
+from util.jupyterlite_app.notebook import LITE_BUILD_DIR, LITE_PATH, notebook_endpoint
 from util.stepup import StepUpAuth
 
 load_dotenv()
@@ -154,6 +156,16 @@ app.routes.append(Route("/mcp/health", health))
 
 # Add .well-known/ard.json route
 app.routes.append(Route("/.well-known/ard.json", serve_ard))
+
+
+# generate_notebook: .ipynb rebuilt from the URL token (nothing stored), then the
+# self-hosted JupyterLite site. Under /mcp/ so the deployed ALB routes it here;
+# the endpoint goes first so the static mount doesn't shadow it.
+app.routes.append(Route(LITE_PATH + "/notebook/{token}/{filename}", notebook_endpoint))
+if LITE_BUILD_DIR.exists():
+    app.routes.append(
+        Mount(LITE_PATH, app=StaticFiles(directory=LITE_BUILD_DIR, html=True), name="jupyterlite")
+    )
 
 
 def main():

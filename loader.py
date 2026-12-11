@@ -96,10 +96,15 @@ def build_app_config(app: dict[str, Any] | None):
     """
     if not app:
         return None
-    from fastmcp.apps.config import PrefabAppConfig, ResourceCSP
+    from fastmcp.apps.config import AppConfig, PrefabAppConfig, ResourceCSP
 
     if not isinstance(app, dict):
         raise ValueError("manifest.json 'app' must be an object")
+
+    # Custom HTML app: the tool module serves the ui:// resource (and its CSP)
+    # via register_resources(mcp); the tool just points at it.
+    if "resource_uri" in app:
+        return AppConfig(resource_uri=app["resource_uri"])
 
     domains: dict[str, list[str]] = {}
     profile = app.get("csp_profile")
@@ -222,6 +227,10 @@ def load_tools_from_directory(mcp, tools_dir="tools") -> ToolsReturnType:
                 raise AttributeError(f"tool.py missing function '{tool_entry}'")
 
             tool_func = getattr(module, tool_entry)
+
+            # Optional hook for tools that serve their own resources (e.g. a ui:// app)
+            if hasattr(module, "register_resources"):
+                module.register_resources(mcp)
 
             # Load output schema - prefer Pydantic model over JSON schema
             output_schema = None

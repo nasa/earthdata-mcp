@@ -1,4 +1,14 @@
 # MCP Server Dockerfile - Fargate deployment
+
+# Build the self-hosted JupyterLite site (static files) for generate_notebook.
+FROM python:3.14-slim AS jupyterlite
+RUN pip install uv
+WORKDIR /build
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --only-group jupyterlite --no-install-project
+COPY jupyterlite/ jupyterlite/
+RUN cd jupyterlite && rm -rf _output .jupyterlite.doit.db && uv run --no-sync jupyter lite build
+
 FROM python:3.14-slim
 
 WORKDIR /app
@@ -19,6 +29,8 @@ COPY models/ models/
 COPY tools/ tools/
 COPY util/ util/
 COPY prompts/ prompts/
+# Served at /mcp/lab/ (see server.py)
+COPY --from=jupyterlite /build/jupyterlite/_output jupyterlite/_output
 
 # Expose port for health checks and traffic
 EXPOSE 8080
