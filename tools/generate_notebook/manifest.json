@@ -1,0 +1,56 @@
+{
+  "name": "generate_notebook",
+  "version": "1.0.0",
+  "entry_function": "generate_notebook",
+  "module": "tool",
+  "enabled": true,
+  "description": "Generate an earthaccess notebook for one or more CMR collections (with optional temporal/spatial filters) and open it in JupyterLite, which runs in the user's browser via WebAssembly. Also offers the .ipynb for download.",
+  "tags": [
+    "nasa",
+    "earthdata",
+    "notebook",
+    "earthaccess",
+    "jupyter",
+    "wasm"
+  ],
+  "app": {
+    "resource_uri": "ui://earthdata/notebook.html"
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "examples": {
+    "minimal": {
+      "description": "Generate a notebook for a single collection",
+      "params": {
+        "collection_ids": [
+          "C2036882064-POCLOUD"
+        ]
+      }
+    },
+    "with_filters": {
+      "description": "Generate a notebook with temporal and spatial filters",
+      "params": {
+        "collection_ids": [
+          "C2036882064-POCLOUD",
+          "C1996881146-POCLOUD"
+        ],
+        "temporal_start": "2024-01-01",
+        "temporal_end": "2024-01-31",
+        "bounding_box": [
+          -162,
+          17,
+          -153,
+          23
+        ],
+        "short_names": [
+          "MUR-JPL-L4-GLOB-v4.1",
+          "GHRSST-MUR-JPL"
+        ]
+      }
+    }
+  }
+}

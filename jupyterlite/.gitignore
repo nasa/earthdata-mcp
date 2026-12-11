@@ -1,0 +1,3 @@
+# Build output — regenerate with: uv run jupyter lite build
+_output/
+.jupyterlite.doit.db

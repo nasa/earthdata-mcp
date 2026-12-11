@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid #d0d7de; }
+  header img { width: 28px; height: 24px; }
+  #title { flex: 1; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { font: inherit; font-size: 12px; padding: 4px 10px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  iframe { flex: 1; width: 100%; min-height: 560px; border: 0; }
+  #status { margin: 0; padding: 24px; color: #57606a; font-size: 13px; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="__LOGO__" alt="NASA">
+    <span id="title">NASA Earthdata Notebook</span>
+    <button id="open" disabled>Open in new tab</button>
+    <button id="download" disabled>Download .ipynb</button>
+  </header>
+  <p id="status">Waiting for the notebook…</p>
+  <iframe id="notebook" allow="clipboard-write" hidden></iframe>
+
+  <script type="module">
+    import { App } from "__SDK_URL__";
+
+    const $ = (id) => document.getElementById(id);
+    const app = new App({ name: "earthdata-notebook", version: "1.0.0" });
+    let nb = null;
+
+    app.ontoolresult = (result) => {
+      nb = result.structuredContent;
+      if (!nb?.notebook_url) return;
+      $("title").textContent = nb.title;
+      $("notebook").src = nb.notebook_url;
+      $("notebook").hidden = false;
+      $("status").hidden = true;
+      $("open").disabled = false;
+      $("download").disabled = !(app.getHostCapabilities()?.downloadFile || nb.download_url);
+    };
+
+    $("open").onclick = () => app.openLink({ url: nb.notebook_url }).catch(console.error);
+
+    $("download").onclick = async () => {
+      // Preferred: hand the file to the host to save (no server involved).
+      if (app.getHostCapabilities()?.downloadFile) {
+        const res = await app.downloadFile({
+          contents: [{ type: "resource", resource: {
+            uri: `file:///${nb.filename}`, mimeType: "application/x-ipynb+json", text: nb.ipynb,
+          } }],
+        }).catch(() => ({ isError: true }));
+        if (!res?.isError) return;
+      }
+      // Fallback: open our /notebook/... URL in the user's browser.
+      if (nb.download_url) app.openLink({ url: nb.download_url }).catch(console.error);
+    };
+
+    await app.connect();
+  </script>
+</body>
+</html>
