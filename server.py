@@ -59,6 +59,8 @@ _DEFAULT_HTTPS_REDIRECT_URIS = [
     # Chatgpt
     "https://chatgpt.com/connector_platform_oauth_redirect",
     "https://cursor.com/oauth/authorize",
+    # Google OAuth redirect (Gemini/Google Workspace integrations)
+    "https://oauth-redirect.googleusercontent.com/r/*",
 ]
 
 # Hosted HTTPS MCP clients: comma-separated patterns, "*" wildcard allowed.
