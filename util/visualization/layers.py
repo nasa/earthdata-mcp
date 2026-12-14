@@ -148,7 +148,7 @@ def geojson_layer(
     icon: str,
     event_id: str,
     *,
-    color: str = "rgba(255,255,255,0.0)",
+    color: str = "rgba(255,255,255,0.25)",
     stroke_color: str = "#fff",
     stroke_width: float = 3.0,
     name: str = "layer",
