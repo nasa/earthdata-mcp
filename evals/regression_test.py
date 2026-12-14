@@ -102,7 +102,7 @@ def _require_langfuse_env() -> None:
             f"Missing required Langfuse environment variables: {', '.join(missing)}"
         )
 
-    
+
 def publish_dataset(
     *,
     dataset_name: str = DEFAULT_DATASET_NAME,
