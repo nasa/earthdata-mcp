@@ -2,36 +2,7 @@
   "description": "Golden MCP tool-selection and argument regression cases using mocked responses for tools requiring authorization.",
   "items": [
     {
-      "id": "cancel-harmony-id",
-      "input": {
-        "question": "Cancel job number 123."
-      },
-      "metadata": {
-        "expected_tool_call": "control_transformation_job",
-        "expected_tool_arguments": {
-          "job_id": "123",
-          "action": "cancel"
-        },
-        "mock_tool_responses": {
-          "control_transformation_job": {
-            "code": null,
-            "description": null,
-            "status": "canceled",
-            "message": "The job has been canceled",
-            "progress": 42,
-            "created_at": "2026-09-14T03:29:36.665000Z",
-            "updated_at": "2026-09-17T10:00:00.000000Z",
-            "request": "https://harmony.earthdata.nasa.gov/...",
-            "num_input_granules": 2,
-            "job_id": "123",
-            "data_expiration": "2026-10-14T03:29:36.665000Z",
-            "links": []
-          }
-        }
-      }
-    },
-    {
-      "id": "What are the transformation options for the C1996881146-POCLOUD collection?",
+      "id": "get-transformation-options",
       "input":{
         "question": "What are the transformation options for the C1996881146-POCLOUD collection?"
       },
@@ -162,14 +133,109 @@
       }
     },
     {
-      "id": "submit-transformation-variable-subset",
+      "id": "cancel-harmony-id",
+      "input": {
+        "question": "Cancel job number 123."
+      },
+      "metadata": {
+        "expected_tool_call": "control_transformation_job",
+        "expected_tool_arguments": {
+          "job_id": "123",
+          "action": "cancel"
+        },
+        "mock_tool_responses": {
+          "control_transformation_job": {
+            "code": null,
+            "description": null,
+            "status": "canceled",
+            "message": "The job has been canceled",
+            "progress": 42,
+            "num_input_granules": 2,
+            "job_id": "123"
+          }
+        }
+      }
+    },
+    {
+      "id": "pause-harmony-id",
+      "input": {
+        "question": "Pause the job number 123."
+      },
+      "metadata": {
+        "expected_tool_call": "control_transformation_job",
+        "expected_tool_arguments": {
+          "job_id": "123",
+          "action": "pause"
+        },
+        "mock_tool_responses": {
+          "control_transformation_job": {
+            "code": null,
+            "description": null,
+            "status": "paused",
+            "message": "The job is paused and may be resumed using the provided link",
+            "progress": 42,
+            "num_input_granules": 2,
+            "job_id": "123"
+          }
+        }
+      }
+    },
+    {
+      "id": "resume-harmony-id",
+      "input": {
+        "question": "Resume the job number 123."
+      },
+      "metadata": {
+        "expected_tool_call": "control_transformation_job",
+        "expected_tool_arguments": {
+          "job_id": "123",
+          "action": "resume"
+        },
+        "mock_tool_responses": {
+          "control_transformation_job": {
+            "code": null,
+            "description": null,
+            "status": "running",
+            "message": "The job is being processed",
+            "progress": 42,
+            "num_input_granules": 2,
+            "job_id": "123"
+          }
+        }
+      }
+    },
+    {
+      "id": "status-harmony-id",
+      "input": {
+        "question": "What is the status of job number 123?"
+      },
+      "metadata": {
+        "expected_tool_call": "get_transformation_job_status",
+        "expected_tool_arguments": {
+          "job_id": "123"
+        },
+        "mock_tool_responses": {
+          "get_transformation_job_status": {
+            "code": null,
+            "description": null,
+            "status": "running",
+            "message": "The job is being processed",
+            "progress": 42,
+            "num_input_granules": 2,
+            "job_id": "123"
+          }
+        }
+      }
+    },
+    {
+      "id": "submit-1-variable-geotiff",
       "input": {
         "question": "For the C1996881146-POCLOUD collection, subset the G4204348194-POCLOUD granule to only the sst_anomaly variable, and convert it to a GeoTIFF."
       },
       "metadata": {
         "expected_tool_call": "submit_transformation_job",
         "expected_tool_arguments": {
-          "collection_concept_id": "C1996881146",
+          "collection_concept_id": "C1996881146-POCLOUD",
           "granule_ids": [
             "G4204348194-POCLOUD"
           ],
@@ -180,10 +246,95 @@
         },
         "mock_tool_responses": {
           "control_transformation_job": {
-            "job_id": "abcdefgh-1234-5678-abcd-abcdefghijkl",
+            "job_id": "abcdefgh-1234-5678-abcd-aaaaaaaaaaaa",
             "status": "running",
             "message": "The job is being processed",
-            "request": "https://harmony.earthdata.nasa.gov/C1996881146-POCLOUD/ogc-api-coverages/1.0.0/collections/parameter_vars/coverage/rangeset?forceAsync=true&label=harmony-mcp&label=harmony-py&granuleId=G4204348194-POCLOUD&format=image%2Ftiff&variable=sst_anomaly"
+            "request": "https://harmony.earthdata.nasa.gov/C1996881146-POCLOUD/ogc-api-coverages/1.0.0/collections/parameter_vars/coverage/rangeset?forceAsync=true&granuleId=G4204348194-POCLOUD&format=image%2Ftiff&variable=sst_anomaly"
+          }
+        }
+      }
+    },
+    {
+      "id": "submit-2-bbox-temporal-variable",
+      "input": {
+        "question": "For the C1996881146-POCLOUD collection, subset the G4446078738-POCLOUD granule to only the analysed_sst variable, subset to the bounding box -130.8, 19.35, -105.11, 41.7, and subset to the date 2026-12-08."
+      },
+      "metadata": {
+        "expected_tool_call": "submit_transformation_job",
+        "expected_tool_arguments": {
+          "collection_concept_id": "C1996881146-POCLOUD",
+          "granule_ids": [
+            "G4446078738-POCLOUD"
+          ],
+          "variables": [
+            "analysed_sst"
+          ],
+          "bbox": [
+            -130.8,
+            19.35,
+            -105.11,
+            41.7
+          ],
+          "temporal_start": "2026-12-08T00:00:00Z",
+          "temporal_stop": "2026-12-08T23:59:59Z"
+        },
+        "mock_tool_responses": {
+          "control_transformation_job": {
+            "job_id": "abcdefgh-1234-5678-abcd-bbbbbbbbbbbb",
+            "status": "running",
+            "message": "The job is being processed",
+            "request": "https://harmony.earthdata.nasa.gov/C1996881146-POCLOUD/ogc-api-coverages/1.0.0/collections/parameter_vars/coverage/rangeset?forceAsync=true&subset=lat(19.35%3A41.7)&subset=lon(-130.8%3A-105.11)&subset=time(%222026-12-08T00%3A00%3A00%2B00%3A00%22%3A%222026-12-08T23%3A59%3A59%2B00%3A00%22)&granuleId=G4446078738-POCLOUD&variable=analysed_sst"
+          }
+        }
+      }
+    },
+    {
+      "id": "submit-3-shape",
+      "input": {
+        "question": "Subset the G4204348194-POCLOUD granule of the C1996881146-POCLOUD collection using the geojson file at 'evals/New Orleans to Tampa.geojson'."
+      },
+      "metadata": {
+        "expected_tool_call": "submit_transformation_job",
+        "expected_tool_arguments": {
+          "collection_concept_id": "C1996881146-POCLOUD",
+          "granule_ids": [
+            "G4204348194-POCLOUD"
+          ],
+          "shape": "evals/New Orleans to Tampa.geojson"
+        },
+        "mock_tool_responses": {
+          "control_transformation_job": {
+            "job_id": "abcdefgh-1234-5678-abcd-cccccccccccc",
+            "status": "running",
+            "message": "The job is being processed",
+            "request": "https://harmony.earthdata.nasa.gov/C1996881146-POCLOUD/ogc-api-coverages/1.0.0/collections/parameter_vars/coverage/rangeset?forceAsync=true&granuleId=G4204348194-POCLOUD&variable=all"
+          }
+        }
+      }
+    },
+    {
+      "id": "submit-4-reproject-resolution",
+      "input": {
+        "question": "For the C2949811996-POCLOUD collection, reproject the G4175922691-POCLOUD granule to EPSG:3413. Make the output a JPEG with 300x300 resolution."
+      },
+      "metadata": {
+        "expected_tool_call": "submit_transformation_job",
+        "expected_tool_arguments": {
+          "collection_concept_id": "C2949811996-POCLOUD",
+          "granule_ids": [
+            "G4175922691-POCLOUD"
+          ],
+          "crs": "EPSG:3413",
+          "format": "image/jpeg",
+          "width": 300,
+          "height": 300
+        },
+        "mock_tool_responses": {
+          "control_transformation_job": {
+            "job_id": "abcdefgh-1234-5678-abcd-dddddddddddd",
+            "status": "running",
+            "message": "The job is being processed",
+            "request": "https://harmony.earthdata.nasa.gov/C2949811996-POCLOUD/ogc-api-coverages/1.0.0/collections/parameter_vars/coverage/rangeset?forceAsync=true&outputcrs=EPSG%3A3413&granuleId=G4175922691-POCLOUD&variable=all"
           }
         }
       }
