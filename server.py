@@ -70,6 +70,11 @@ ALLOWED_CLIENT_REDIRECT_URIS = (
     _LOOPBACK_REDIRECT_URIS + _DEFAULT_HTTPS_REDIRECT_URIS + _EXTRA_HTTPS_REDIRECT_URIS
 )
 
+# Text formatting
+BOLD = "\033[1m"
+RED = "\033[31m"
+RESET = "\033[0m"
+
 # Get server version from installed package metadata
 try:
     server_version = importlib.metadata.version(PACKAGE_NAME)
@@ -204,6 +209,9 @@ def main():
     - stdio: Run as standard I/O process (useful for subprocess communication)
     - http: Run as HTTP server with Streamable HTTP transport (default)
     """
+
+    if any("fake_client_" in s for s in [URS_CLIENT_ID, URS_CLIENT_SECRET]):
+        logger.warning(f"{RED}{BOLD}‼️ URS credentials are not set, authorization for Harmony tools will not work!{RESET}")
 
     mode = sys.argv[1] if len(sys.argv) > 1 else "http"
 
