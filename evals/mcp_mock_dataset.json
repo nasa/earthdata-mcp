@@ -9,7 +9,7 @@
       "metadata": {
         "expected_tool_call": "get_transformation_options",
         "expected_tool_arguments": {
-          "collection_concept_id": "C1996881146"
+          "collection_concept_id": "C1996881146-POCLOUD"
         },
         "mock_tool_responses": {
           "get_transformation_options": {
