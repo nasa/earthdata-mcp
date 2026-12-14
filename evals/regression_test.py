@@ -18,7 +18,7 @@ load_dotenv()
 DEFAULT_DATASET_NAME = "mcp-regression-golden-set"
 DEFAULT_DATASET_FILE = Path(__file__).with_name("mcp_regression_dataset.json")
 DEFAULT_EXPERIMENT_NAME = "MCP Pre-Deploy Core Regression Suite"
-
+REQUIRED_LANGFUSE_ENV = ("LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
 
 @dataclass(frozen=True)
 class DatasetSpec:
@@ -95,6 +95,14 @@ def _load_dataset_definition(path: Path) -> dict[str, Any]:
     return definition
 
 
+def _require_langfuse_env() -> None:
+    missing = [name for name in REQUIRED_LANGFUSE_ENV if not os.getenv(name)]
+    if missing:
+        raise SystemExit(
+            f"Missing required Langfuse environment variables: {', '.join(missing)}"
+        )
+
+    
 def publish_dataset(
     *,
     dataset_name: str = DEFAULT_DATASET_NAME,
@@ -245,6 +253,7 @@ def main() -> int:
         help="Bedrock model ID (default: BEDROCK_MODEL_ID env var or amazon.nova-pro-v1:0)",
     )
     args = parser.parse_args()
+    _require_langfuse_env()
 
     specs = tuple(spec for spec in DATASET_SPECS if args.dataset in ("all", spec.key))
 
