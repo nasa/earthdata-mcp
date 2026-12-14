@@ -61,6 +61,7 @@ _DEFAULT_HTTPS_REDIRECT_URIS = [
     "https://cursor.com/oauth/authorize",
     # Google OAuth redirect (Gemini/Google Workspace integrations)
     "https://oauth-redirect.googleusercontent.com/r/*",
+    "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-3718b364d683aff569b624f0",
 ]
 
 # Hosted HTTPS MCP clients: comma-separated patterns, "*" wildcard allowed.
