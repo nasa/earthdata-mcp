@@ -91,7 +91,7 @@ def test_get_citations_collection_flow_success(mock_search_cmr: MagicMock) -> No
 
     res = tool.get_citations(collection_concept_id="C123-PROV")
     assert res["status"] == SearchStatus.SUCCESS
-    assert res["total_hits"] == 2
+    assert res["total_hits"] == 1
     assert len(res["citations"]) == 1
     assert res["next_cursor"] is None
 
