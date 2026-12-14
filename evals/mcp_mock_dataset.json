@@ -242,7 +242,12 @@
           "variables": [
             "sst_anomaly"
           ],
-          "format": "image/tiff"
+          "format": {
+            "$any_of": [
+                "image/tiff",
+                "GeoTIFF"
+            ]
+          }
         },
         "mock_tool_responses": {
           "control_transformation_job": {
@@ -325,7 +330,12 @@
             "G4175922691-POCLOUD"
           ],
           "crs": "EPSG:3413",
-          "format": "image/jpeg",
+          "format": {
+            "$any_of": [
+                "image/jpeg",
+                "JPEG"
+            ]
+          },
           "width": 300,
           "height": 300
         },
