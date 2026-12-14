@@ -72,6 +72,16 @@ class ToolWasCalled(_SyncEvaluator):
         return EvaluatorResult(passed=len(calls) >= self.min_times, actual=len(calls))
 
 
+ANY_OF_KEY = "$any_of"
+
+
+def _arg_matches(actual: Any, expected: Any) -> bool:
+    """Equality check; an expected value of {"$any_of": [...]} accepts any listed option."""
+    if isinstance(expected, dict) and set(expected) == {ANY_OF_KEY}:
+        return any(_arg_matches(actual, option) for option in expected[ANY_OF_KEY])
+    return actual == expected
+
+
 class ToolCalledWith(ToolWasCalled):
     def __init__(self, tool_name: str, expected_args: dict):
         super().__init__(tool_name)
@@ -80,7 +90,9 @@ class ToolCalledWith(ToolWasCalled):
     def evaluate_sync(self, ctx: EvaluatorContext) -> EvaluatorResult:
         calls = [c for c in ctx.tool_calls if c.name == self.tool_name]
         matching = [
-            c for c in calls if all(c.arguments.get(k) == v for k, v in self.expected_args.items())
+            c
+            for c in calls
+            if all(_arg_matches(c.arguments.get(k), v) for k, v in self.expected_args.items())
         ]
         actual = (
             ", ".join(f"{self.tool_name}({c.arguments})" for c in calls)
