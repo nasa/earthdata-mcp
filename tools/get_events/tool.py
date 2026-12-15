@@ -82,28 +82,36 @@ def _build_response(results: dict) -> dict:
                 )
 
             # Create the layers
-            feature_layers = []
-            linestring_list = [] # Stores all features for a single event if multiple features belong to a single event
+            feature_layers = []             # Map layers
+            linestring_list = []            # Stores all features for a single event if multiple features belong to a single event
             features = results["features"]
             previous_feature = features[0]
-            for index in range(0, len(features)): # pylint: disable=consider-using-enumerate
+            index = 0
+            while index < len(features): # pylint: disable=consider-using-enumerate
                 counter = index
+                # Collect all features for a single event (compare current event ID with previous event ID)
                 while (counter < len(features)) and _is_shared_event(previous_feature, features[counter]):
                     linestring_list.append(features[counter])
                     previous_feature = features[counter]
                     counter = counter + 1
                 if len(linestring_list) != 0:
-                    feature_layers.append(geojson_layer(list(map(_get_coords, linestring_list, strict=True)),
+                    linestring_feature = features[index]                                            # Capture current feature
+                    linestring_feature["geometry"]["type"] = "LineString"                           # Set that feature's type to LineString
+                    linestring_coords = list(map(_get_coords, linestring_list, strict=True))        # Extract each LineString position to create a list of coordinates
+                    linestring_feature["geometry"]["coordinates"] = linestring_coords               # Set the feature's coordinates to the new coordinate list
+                    feature_layers.append(geojson_layer(linestring_feature,                         # Pass the LineString feature to layer func instead of separate positions
                         _get_icon_from_cat(linestring_list[0]["properties"]["categories"][0]["id"]),
                         linestring_list[0]["properties"]["id"],
                         True
                     ))
+                    index = counter + 1
                 else:
-                    feature_layers.append(geojson_layer(features[index],
+                    feature_layers.append(geojson_layer(features[index],                            # Pass in current feature as is
                         _get_icon_from_cat(features[index]["properties"]["categories"][0]["id"]),
                         features[index]["properties"]["id"],
                         False
                     ))
+                # Reset the LineString list for the next feature
                 linestring_list = []
 
             # Create MapSpec
