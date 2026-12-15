@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import sys
+from urllib.parse import parse_qs
 
 import uvicorn
 from dotenv import load_dotenv
@@ -59,9 +60,6 @@ _DEFAULT_HTTPS_REDIRECT_URIS = [
     # Chatgpt
     "https://chatgpt.com/connector_platform_oauth_redirect",
     "https://cursor.com/oauth/authorize",
-    # Google OAuth redirect (Gemini/Google Workspace integrations)
-    "https://oauth-redirect.googleusercontent.com/r/*",
-    "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-3718b364d683aff569b624f0",
 ]
 
 # Hosted HTTPS MCP clients: comma-separated patterns, "*" wildcard allowed.
@@ -78,6 +76,13 @@ try:
     server_version = importlib.metadata.version(PACKAGE_NAME)
 except importlib.metadata.PackageNotFoundError:
     server_version = "dev"
+
+logger.info(
+    "OAuth config: CMR_HOST=%s MCP_PATH=%s ALLOWED_CLIENT_REDIRECT_URIS=%s",
+    CMR_HOST,
+    MCP_PATH,
+    ALLOWED_CLIENT_REDIRECT_URIS,
+)
 
 # Configure token verification for your provider
 # See the Token Verification guide for provider-specific setups
@@ -140,6 +145,81 @@ async def health(_request):
     return JSONResponse({"earthdata-mcp": {"ok?": True}})
 
 
+class OAuthDebugLogMiddleware:
+    """ASGI middleware to log OAuth registration, authorize, and metadata requests."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        method = scope.get("method", "")
+        path = scope.get("path", "")
+        query_string = scope.get("query_string", b"").decode("utf-8", errors="replace")
+        is_oauth_path = any(
+            seg in path for seg in ("/register", "/authorize", "/token", "/.well-known")
+        )
+
+        body_chunks: list[bytes] = []
+        body_captured = False
+
+        async def wrapped_receive():
+            nonlocal body_captured
+            message = await receive()
+            if is_oauth_path and method == "POST" and message.get("type") == "http.request":
+                body_chunks.append(message.get("body", b""))
+                if not message.get("more_body", False) and not body_captured:
+                    body_captured = True
+                    raw_body = b"".join(body_chunks).decode("utf-8", errors="replace")
+                    try:
+                        parsed = json.loads(raw_body) if raw_body else {}
+                        logger.info(
+                            "OAuth POST %s payload: redirect_uris=%s client_name=%s token_endpoint_auth_method=%s application_type=%s grant_types=%s full_keys=%s",
+                            path,
+                            parsed.get("redirect_uris"),
+                            parsed.get("client_name"),
+                            parsed.get("token_endpoint_auth_method"),
+                            parsed.get("application_type"),
+                            parsed.get("grant_types"),
+                            list(parsed.keys()) if isinstance(parsed, dict) else type(parsed),
+                        )
+                    except json.JSONDecodeError:
+                        logger.warning("OAuth POST %s non-JSON body: %s", path, raw_body)
+            return message
+
+        if is_oauth_path and method == "GET":
+            params = parse_qs(query_string)
+            logger.info(
+                "OAuth GET %s query: client_id=%s redirect_uri=%s response_type=%s code_challenge_method=%s raw_query=%s",
+                path,
+                params.get("client_id"),
+                params.get("redirect_uri"),
+                params.get("response_type"),
+                params.get("code_challenge_method"),
+                query_string,
+            )
+
+        status_code: int | None = None
+
+        async def wrapped_send(message):
+            nonlocal status_code
+            if message.get("type") == "http.response.start":
+                status_code = message.get("status")
+                if is_oauth_path:
+                    logger.info(
+                        "OAuth response for %s %s -> status=%s",
+                        method,
+                        path,
+                        status_code,
+                    )
+            await send(message)
+
+        await self.app(scope, wrapped_receive, wrapped_send)
+
+
 middleware = list(auth.get_middleware())
 
 metadata_url = build_resource_metadata_url(AnyHttpUrl(f"{CMR_HOST}{MCP_PATH}"))
@@ -198,12 +278,15 @@ app.routes.append(Route("/mcp/health", health))
 # Add .well-known/ard.json route
 app.routes.append(Route("/.well-known/ard.json", serve_ard))
 
+# Wrap outermost ASGI app so we observe requests even before inner middleware
+app = OAuthDebugLogMiddleware(app)
+
 
 def main():
     """
-    Run the MCP server in the appropriate mode based on command-line arguments.
+        Run the MCP server in the appropriate mode based on command-line arguments.
 
-    The server can run in these modes:
+        The server can run in these modes:
     - stdio: Run as standard I/O process (useful for subprocess communication)
     - http: Run as HTTP server with Streamable HTTP transport (default)
     """
