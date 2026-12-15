@@ -7,7 +7,8 @@ WORKDIR /build
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --only-group jupyterlite --no-install-project
 COPY jupyterlite/ jupyterlite/
-RUN cd jupyterlite && rm -rf _output .jupyterlite.doit.db && uv run --no-sync jupyter lite build
+RUN cd jupyterlite && rm -rf _output .jupyterlite.doit.db && uv run --no-sync jupyter lite build \
+    && uv run --no-sync python postbuild.py
 
 FROM python:3.14-slim
 

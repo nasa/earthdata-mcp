@@ -4,7 +4,7 @@
   "entry_function": "generate_notebook",
   "module": "tool",
   "enabled": true,
-  "description": "Generate an earthaccess notebook for one or more CMR collections (with optional temporal/spatial filters) and open it in JupyterLite, which runs in the user's browser via WebAssembly. Also offers the .ipynb for download.",
+  "description": "Generate a mostly exploratory earthaccess notebook for one or more CMR collections (with optional temporal/spatial filters): granule counts, sizes, coverage plots, browse images and collection details from public metadata, then a data-download section. Opens in JupyterLite, which runs in the user's browser via WebAssembly, and offers the .ipynb for download. The download section needs Earthdata Login and only works in local Jupyter.",
   "tags": [
     "nasa",
     "earthdata",

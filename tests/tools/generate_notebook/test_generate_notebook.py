@@ -57,7 +57,7 @@ def full_spec():
 class TestSpec:
     def test_defaults(self):
         spec = NotebookSpec(collection_ids=["C2036882064-POCLOUD"])
-        assert spec.effective_title() == "NASA Earthdata Download Notebook"
+        assert spec.effective_title() == "NASA Earthdata Exploration Notebook"
         assert spec.suggested_filename() == "C2036882064-POCLOUD.ipynb"
 
     def test_token_round_trip(self, full_spec):
@@ -92,6 +92,16 @@ class TestScript:
         assert "bounding_box=(-162.0, 17.0, -153.0, 23.0)" in script
         assert "cloud_hosted=True" in script
         assert "# C2036882064-POCLOUD: MUR-JPL-L4-GLOB-v4.1" in script
+
+    def test_download_section_is_last_and_local_only(self, full_spec):
+        # Exploration first; login/download only in the last section, flagged as local-only.
+        script = build_script(full_spec)
+        assert script.index("earthaccess.search_data") < script.index("earthaccess.login()")
+        assert script.index("earthaccess.login()") < script.index("earthaccess.download(")
+        notebook = json.dumps(build_ipynb(full_spec))
+        assert "exploratory notebook" in notebook
+        assert "only works in local Jupyter" in notebook
+        assert "https://search.earthdata.nasa.gov/search/granules?p=C2036882064-POCLOUD" in notebook
 
     def test_script_is_valid_python(self, full_spec):
         # %pip is IPython syntax; everything else must compile.
@@ -161,3 +171,59 @@ async def test_app_resource_wired_up(self_hosted):
         html = (await client.read_resource(APP_URI))[0].text
         assert "__" not in html.replace("__name__", "")  # all placeholders filled
         assert "ext-apps@2.0.4" in html and "data:image/svg+xml;base64," in html
+
+
+class TestNullOriginSupport:
+    def test_endpoint_allows_any_origin(self, full_spec):
+        client = TestClient(Starlette(routes=[Route("/notebook/{token}/{filename}", notebook_endpoint)]))
+        res = client.get(f"/notebook/{full_spec.to_token()}/x.ipynb")
+        assert res.headers["access-control-allow-origin"] == "*"
+
+    def test_static_files_allow_any_origin(self, tmp_path):
+        from starlette.routing import Mount
+        from starlette.staticfiles import StaticFiles
+
+        (tmp_path / "a.js").write_text("x")
+        app = Starlette(routes=[Mount("/lab", app=lite.allow_any_origin(StaticFiles(directory=tmp_path)))])
+        res = TestClient(app).get("/lab/a.js", headers={"Origin": "null"})
+        assert res.status_code == 200 and res.headers["access-control-allow-origin"] == "*"
+
+    def test_tool_flags_self_hosted(self, self_hosted, full_spec):
+        assert generate_notebook(**full_spec.model_dump()).structured_content["self_hosted"] is True
+
+    def test_public_fallback_not_self_hosted(self, full_spec):
+        assert generate_notebook(**full_spec.model_dump()).structured_content["self_hosted"] is False
+
+
+class TestPostbuild:
+    PAGE = (
+        '<html><head><script id="jupyter-config-data">{}</script></head><body>'
+        '<div id="jupyterlite-main-logo"><svg>jupyter</svg></div>'
+        '<div class="jupyterlite-loading-indicator-text">Loading JupyterLite...</div></body></html>'
+    )
+
+    @pytest.fixture
+    def postbuild(self):
+        import importlib.util
+        from pathlib import Path
+
+        path = Path(__file__).resolve().parents[3] / "jupyterlite" / "postbuild.py"
+        spec = importlib.util.spec_from_file_location("postbuild", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_patch(self, postbuild):
+        out = postbuild.patch(self.PAGE, "data:image/svg+xml;base64,AAA")
+        assert out.count(postbuild.MARKER) == 1
+        assert "earthdata-jupyterlite" in out  # loading/started messages
+        assert 'window.origin === "null"' in out  # null-origin worker loader
+        assert '<img src="data:image/svg+xml;base64,AAA" alt="NASA"' in out
+        assert "<svg>jupyter</svg>" not in out and "Loading NASA Earthdata notebook" in out
+
+    def test_patch_is_idempotent(self, postbuild):
+        once = postbuild.patch(self.PAGE, "data:x")
+        assert postbuild.patch(once, "data:x") == once
+
+    def test_logo_comes_from_favicon(self, postbuild):
+        assert postbuild.logo_data_uri().startswith("data:image/svg+xml;base64,")

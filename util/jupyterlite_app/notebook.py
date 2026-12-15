@@ -91,8 +91,33 @@ async def notebook_endpoint(request: Request) -> Response:
     return Response(
         build_ipynb_json(spec),
         media_type="application/x-ipynb+json",
-        headers={"Content-Disposition": f'attachment; filename="{spec.suggested_filename()}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{spec.suggested_filename()}"',
+            # JupyterLite fetches this; in hosts whose sandbox lacks allow-same-origin
+            # its origin is "null", which makes even this server cross-origin.
+            "Access-Control-Allow-Origin": "*",
+        },
     )
+
+
+def allow_any_origin(asgi_app):
+    """Wrap an ASGI app serving public files so responses send `Access-Control-Allow-Origin: *`.
+
+    Needed for the same "null" origin case: JupyterLite loads its scripts with
+    import(), which requires CORS once the page's origin is null.
+    """
+
+    async def wrapped(scope, receive, send):
+        async def send_with_cors(message):
+            if message["type"] == "http.response.start":
+                headers = [(k, v) for k, v in message.get("headers", [])
+                           if k.lower() != b"access-control-allow-origin"]
+                message = {**message, "headers": [*headers, (b"access-control-allow-origin", b"*")]}
+            await send(message)
+
+        await asgi_app(scope, receive, send_with_cors if scope["type"] == "http" else send)
+
+    return wrapped
 
 
 def _cell(cell_type: str, source: str) -> dict:

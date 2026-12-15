@@ -7,21 +7,36 @@
   body { display: flex; flex-direction: column; }
   header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid #d0d7de; }
   header img { width: 28px; height: 24px; }
-  #title { flex: 1; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #heading { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #subtitle { font-size: 11px; color: #57606a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button { font: inherit; font-size: 12px; padding: 4px 10px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
   iframe { flex: 1; width: 100%; min-height: 560px; border: 0; }
   #status { margin: 0; padding: 24px; color: #57606a; font-size: 13px; }
+  #blocked { padding: 28px 24px; text-align: center; color: #24292f; font-size: 13px; }
+  #blocked p { margin: 6px auto; max-width: 460px; color: #57606a; }
+  #blocked button { margin-top: 12px; padding: 8px 16px; font-size: 13px; background: #0b3d91; color: #fff; border-color: #0b3d91; }
 </style>
 </head>
 <body>
   <header>
     <img src="__LOGO__" alt="NASA">
-    <span id="title">NASA Earthdata Notebook</span>
-    <button id="open" disabled>Open in new tab</button>
-    <button id="download" disabled>Download .ipynb</button>
+    <span id="heading">
+      <span id="title">NASA Earthdata Notebook</span>
+      <span id="subtitle">Exploratory notebook · runs in your browser · data download needs local Jupyter</span>
+    </span>
+    <button id="open" disabled>Open in browser</button>
+    <button id="download" disabled title="Download this notebook file (not the data)">Download notebook</button>
   </header>
   <p id="status">Waiting for the notebook…</p>
+  <!-- Shown instead of the frame when this host doesn't allow embedding our site. -->
+  <div id="blocked" hidden>
+    <strong>This app can't show the notebook inline here.</strong>
+    <p>Open it in your browser: it runs there too, on your own machine. In a browser with an
+       AI assistant that supports WebMCP, the assistant can read and run the notebook with you.</p>
+    <button id="open-blocked">Open in browser</button>
+  </div>
   <iframe id="notebook" allow="clipboard-write" hidden></iframe>
 
   <script type="module">
@@ -31,18 +46,61 @@
     const app = new App({ name: "earthdata-notebook", version: "1.0.0" });
     let nb = null;
 
+    function showBlocked() {
+      $("notebook").hidden = true;
+      $("notebook").removeAttribute("src");
+      $("blocked").hidden = false;
+    }
+
+    // Hosts that report which origins they let the app frame (Claude does, after
+    // connect) tell us up front. No report: try the frame and watch for a CSP block.
+    function hostAllowsFrame(url) {
+      const allowed = app.getHostCapabilities()?.sandbox?.csp?.frameDomains;
+      if (!Array.isArray(allowed)) return true;
+      const origin = new URL(url).origin;
+      return allowed.some((entry) => {
+        if (!entry.includes("*.")) return entry === origin;
+        const [scheme, suffix] = entry.split("*");  // "https://*.example.com"
+        return origin.startsWith(scheme) && origin.endsWith(suffix);
+      });
+    }
+
+    // Our iframe is the only frame on the page, so any frame-src block is it.
+    document.addEventListener("securitypolicyviolation", (event) => {
+      if (event.effectiveDirective === "frame-src" && nb) showBlocked();
+    });
+
+    // Our JupyterLite page reports "loading" as soon as it runs and "started" once the
+    // notebook is on screen (jupyterlite/postbuild.py). That catches any way a host
+    // breaks the frame, not just CSP blocks.
+    const LOAD_TIMEOUT_MS = 15000;   // no "loading": the frame was refused
+    const START_TIMEOUT_MS = 60000;  // "loading" but never "started": it broke on the way
+    let frameStatus = null;
+    window.addEventListener("message", (event) => {
+      if (event.source !== $("notebook").contentWindow) return;
+      if (event.data?.source === "earthdata-jupyterlite") frameStatus = event.data.type;
+    });
+    function watchFrame() {
+      setTimeout(() => { if (!frameStatus) showBlocked(); }, LOAD_TIMEOUT_MS);
+      setTimeout(() => { if (frameStatus !== "started") showBlocked(); }, START_TIMEOUT_MS);
+    }
+
     app.ontoolresult = (result) => {
       nb = result.structuredContent;
       if (!nb?.notebook_url) return;
       $("title").textContent = nb.title;
-      $("notebook").src = nb.notebook_url;
-      $("notebook").hidden = false;
       $("status").hidden = true;
       $("open").disabled = false;
       $("download").disabled = !(app.getHostCapabilities()?.downloadFile || nb.download_url);
+      if (!hostAllowsFrame(nb.notebook_url)) return showBlocked();
+      $("notebook").src = nb.notebook_url;
+      $("notebook").hidden = false;
+      if (nb.self_hosted) watchFrame();
     };
 
-    $("open").onclick = () => app.openLink({ url: nb.notebook_url }).catch(console.error);
+    const openInBrowser = () => app.openLink({ url: nb.notebook_url }).catch(console.error);
+    $("open").onclick = openInBrowser;
+    $("open-blocked").onclick = openInBrowser;
 
     $("download").onclick = async () => {
       // Preferred: hand the file to the host to save (no server involved).

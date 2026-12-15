@@ -78,7 +78,7 @@ HarmonyDownloadUrlsParam = Annotated[
         default=None,
         description=(
             "Direct download URLs returned by get_transformation_job_status. "
-            "When provided, a second download cell is added for Harmony-transformed files."
+            "When provided, the notebook lists them so the user can open them."
         ),
     ),
 ]

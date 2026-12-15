@@ -776,6 +776,7 @@ jupyterlite = [
     { name = "jupyterlab-open-url-parameter" },
     { name = "jupyterlite-core" },
     { name = "jupyterlite-pyodide-kernel" },
+    { name = "jupyterlite-webmcp" },
 ]
 
 [package.metadata]
@@ -821,6 +822,7 @@ jupyterlite = [
     { name = "jupyterlab-open-url-parameter", specifier = ">=0.3" },
     { name = "jupyterlite-core", specifier = ">=0.5" },
     { name = "jupyterlite-pyodide-kernel", specifier = ">=0.5" },
+    { name = "jupyterlite-webmcp", specifier = ">=0.1.1" },
 ]
 
 [[package]]
@@ -1351,6 +1353,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/55/ae/e2e09b5cc1f1639a7a1d27bb0ec74288300af384d44c8ca719f76b1e095e/jupyterlite_pyodide_kernel-0.8.8.tar.gz", hash = "sha256:ae8170412c804f21fb19b7e9668dba151f1a2f28de69fd60739301020a74e73c", size = 211232, upload-time = "2026-12-08T08:26:32.703Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/df/d3/9fea5c69d4bd27a2b4c14d8c41e5a5f36ba6bb2e46ea8e9bff7e1d65621e/jupyterlite_pyodide_kernel-0.8.8-py3-none-any.whl", hash = "sha256:9a5815b7ca169e963f811e6262f0e4c1f4add1eca02e47607f58b5b07b370ea9", size = 223709, upload-time = "2026-12-08T08:26:30.493Z" },
+]
+
+[[package]]
+name = "jupyterlite-webmcp"
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f9/09/319375be587e1ce962bfabd001f3952c1fb22ae1a77a874d15fbeb67e86e/jupyterlite_webmcp-0.1.1.tar.gz", hash = "sha256:910074485ea4c3d4f720516a09193b489a32644dc1fc3616a947ca385d907352", size = 324752, upload-time = "2026-10-03T00:41:30.035Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c2/e9/42435d787a570d55fd98a1695364677d32d9422fea74d8fd9bfad1a9f462/jupyterlite_webmcp-0.1.1-py3-none-any.whl", hash = "sha256:7377c844baba6bc1e0d8cde033893ef7373186b4e2dc24b3e6053294b114a002", size = 116372, upload-time = "2026-10-03T00:41:28.681Z" },
 ]
 
 [[package]]

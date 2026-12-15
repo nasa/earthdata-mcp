@@ -37,10 +37,11 @@ def generate_notebook(
     harmony_download_urls: HarmonyDownloadUrlsParam = None,
     notebook_title: NotebookTitleParam = None,
 ) -> ToolResult:
-    """Generate an earthaccess notebook for the given collections.
+    """Generate an exploratory earthaccess notebook for the given collections.
 
     Opens it in JupyterLite, which runs in the user's browser via WebAssembly (not on
-    the server), and offers the .ipynb for download.
+    the server), and offers the .ipynb for download. Mostly metadata exploration; its
+    final data-download section needs Earthdata Login and only works in local Jupyter.
     """
     try:
         spec = NotebookSpec(
@@ -59,12 +60,15 @@ def generate_notebook(
     url = notebook_url(spec)
     download = download_url(spec)
     lines = [
-        f"Generated a notebook for {len(spec.collection_ids)} collection(s). "
-        "It runs in the user's browser via WebAssembly (no server compute).",
+        f"Generated an exploratory notebook for {len(spec.collection_ids)} collection(s): "
+        "granule counts, sizes, coverage, browse images and collection details. It runs in "
+        "the user's browser via WebAssembly (no server compute). Its last section downloads "
+        "data with earthaccess, which needs Earthdata Login and only works after downloading "
+        "the notebook and running it in local Jupyter.",
         f"[Open the notebook]({url})",
     ]
     if download:
-        lines.append(f"[Download {spec.suggested_filename()}]({download})")
+        lines.append(f"[Download the notebook ({spec.suggested_filename()})]({download})")
 
     return ToolResult(
         content=[TextContent(type="text", text="\n".join(lines))],
@@ -72,6 +76,9 @@ def generate_notebook(
             "title": spec.effective_title(),
             "notebook_url": url,
             "download_url": download,
+            # Our JupyterLite build reports loading/started to the app (postbuild.py);
+            # the public fallback site doesn't.
+            "self_hosted": download is not None,
             "filename": spec.suggested_filename(),
             "ipynb": build_ipynb_json(spec),
         },

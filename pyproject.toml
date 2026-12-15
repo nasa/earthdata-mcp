@@ -148,4 +148,5 @@ jupyterlite = [
     "jupyterlite-core>=0.5",
     "jupyterlite-pyodide-kernel>=0.5",
     "jupyterlab-open-url-parameter>=0.3",
+    "jupyterlite-webmcp>=0.1.1",
 ]

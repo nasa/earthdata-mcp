@@ -34,7 +34,7 @@ class NotebookSpec(BaseModel):
 
     def effective_title(self) -> str:
         """Return the notebook title, falling back to a sensible default."""
-        return self.notebook_title or "NASA Earthdata Download Notebook"
+        return self.notebook_title or "NASA Earthdata Exploration Notebook"
 
     def suggested_filename(self) -> str:
         """Return a .ipynb filename based on the first collection ID."""

@@ -21,7 +21,12 @@ from starlette.staticfiles import StaticFiles
 from loader import load_tools_from_directory
 from middleware import get_cors_middleware
 from prompts.instructions import MCP_SERVER_INSTRUCTIONS
-from util.jupyterlite_app.notebook import LITE_BUILD_DIR, LITE_PATH, notebook_endpoint
+from util.jupyterlite_app.notebook import (
+    LITE_BUILD_DIR,
+    LITE_PATH,
+    allow_any_origin,
+    notebook_endpoint,
+)
 from util.stepup import StepUpAuth
 
 load_dotenv()
@@ -164,7 +169,12 @@ app.routes.append(Route("/.well-known/ard.json", serve_ard))
 app.routes.append(Route(LITE_PATH + "/notebook/{token}/{filename}", notebook_endpoint))
 if LITE_BUILD_DIR.exists():
     app.routes.append(
-        Mount(LITE_PATH, app=StaticFiles(directory=LITE_BUILD_DIR, html=True), name="jupyterlite")
+        Mount(
+            LITE_PATH,
+            # Public static files, so any origin may load them (see allow_any_origin).
+            app=allow_any_origin(StaticFiles(directory=LITE_BUILD_DIR, html=True)),
+            name="jupyterlite",
+        )
     )
 
 
