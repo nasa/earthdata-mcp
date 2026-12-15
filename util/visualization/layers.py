@@ -144,9 +144,10 @@ def vector_layer(
     }
 
 def geojson_layer(
-    feature: dict,
+    feature: dict | list[list],
     icon: str,
     event_id: str,
+    is_linestring: bool,
     *,
     color: str = "rgba(255,255,255,0.25)",
     stroke_color: str = "#fff",
@@ -156,12 +157,13 @@ def geojson_layer(
     """Vector layer for a single GeoJSON feature.
 
     Args:
-        feature:      GeoJSON feature dict.
-        icon:         The data URL to the event's icon SVG
-        event_id:     Matches the layer's feature with an event result
-        color:        Fill color for each point in the feature.
-        stroke_color: Feature's stroke color.
-        name:         Layer name passed to ``addLayer``.
+        feature:            GeoJSON feature dict.
+        icon:               The data URL to the event's icon SVG.
+        event_id:           Matches the layer's feature with an event result.
+        is_linestring:      Indicates whether or not event geometry should be rendered as a path.
+        color:              Fill color for each point in the feature.
+        stroke_color:       Feature's stroke color.
+        name:               Layer name passed to ``addLayer``.
     """
     return {
         "name": name,
@@ -169,6 +171,7 @@ def geojson_layer(
             "feature": feature,
             "icon": icon,
             "event_id": event_id,
+            "is_linestring": is_linestring,
             "color": color,
             "stroke_color": stroke_color,
             "stroke_width": stroke_width,

@@ -1,12 +1,25 @@
 (async()=>{
 // @PARAMS@
-  const featureSource = new ol.source.Vector({
-    features: [new ol.format.GeoJSON().readFeature(_P.feature, {
-        dataProjection: "EPSG:4326",
-        featureProjection: "EPSG:3857",
-      }
-    )]
-  });
+  let lineString;
+  let featureSource;
+  if (_P.is_linestring) {
+    lineString = new ol.geom.LineString(_P.feature)
+    featureSource = new ol.source.Vector({
+      features: [new ol.format.GeoJSON().readFeature(lineString, {
+          dataProjection: "EPSG:4326",
+          featureProjection: "EPSG:3857",
+        }
+      )]
+    });
+  } else {
+    featureSource = new ol.source.Vector({
+      features: [new ol.format.GeoJSON().readFeature(_P.feature, {
+          dataProjection: "EPSG:4326",
+          featureProjection: "EPSG:3857",
+        }
+      )]
+    });
+  }
   let iconStyle;
   if (featureSource.getFeatures()[0].getGeometry().getType() === "Point") {
     iconStyle = new ol.style.Style({

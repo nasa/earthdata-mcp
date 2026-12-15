@@ -33,6 +33,14 @@ from util.visualization.layers import geojson_layer
 logger = logging.getLogger(__name__)
 
 
+def _get_coords(feature: dict) -> list:
+    return feature["geometry"]["coordinates"]
+
+
+def _is_shared_event(prev_feature: dict, feature: dict) -> bool:
+    return feature["properties"]["id"] == prev_feature["properties"]["id"]
+
+
 def _get_icon_from_cat(category):
     icons = {
       "drought": "icon-dust-and-haze.svg",
@@ -75,11 +83,28 @@ def _build_response(results: dict) -> dict:
 
             # Create the layers
             feature_layers = []
-            for feature in results["features"]:
-                feature_layers.append(geojson_layer(feature,
-                    _get_icon_from_cat(feature["properties"]["categories"][0]["id"]),
-                    feature["properties"]["id"]
-                ))
+            linestring_list = [] # Stores all features for a single event if multiple features belong to a single event
+            features = results["features"]
+            previous_feature = features[0]
+            for index in range(0, len(features)): # pylint: disable=consider-using-enumerate
+                counter = index
+                while (counter < len(features)) and _is_shared_event(previous_feature, features[counter]):
+                    linestring_list.append(features[counter])
+                    previous_feature = features[counter]
+                    counter = counter + 1
+                if len(linestring_list) != 0:
+                    feature_layers.append(geojson_layer(list(map(_get_coords, linestring_list, strict=True)),
+                        _get_icon_from_cat(linestring_list[0]["properties"]["categories"][0]["id"]),
+                        linestring_list[0]["properties"]["id"],
+                        True
+                    ))
+                else:
+                    feature_layers.append(geojson_layer(features[index],
+                        _get_icon_from_cat(features[index]["properties"]["categories"][0]["id"]),
+                        features[index]["properties"]["id"],
+                        False
+                    ))
+                linestring_list = []
 
             # Create MapSpec
             spec = MapSpec(
