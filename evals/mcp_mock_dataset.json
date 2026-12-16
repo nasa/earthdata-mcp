@@ -250,7 +250,7 @@
           }
         },
         "mock_tool_responses": {
-          "control_transformation_job": {
+          "submit_transformation_job": {
             "job_id": "abcdefgh-1234-5678-abcd-aaaaaaaaaaaa",
             "status": "running",
             "message": "The job is being processed",
@@ -284,7 +284,7 @@
           "temporal_stop": "2026-12-08T23:59:59Z"
         },
         "mock_tool_responses": {
-          "control_transformation_job": {
+          "submit_transformation_job": {
             "job_id": "abcdefgh-1234-5678-abcd-bbbbbbbbbbbb",
             "status": "running",
             "message": "The job is being processed",
@@ -308,7 +308,7 @@
           "shape": "evals/New Orleans to Tampa.geojson"
         },
         "mock_tool_responses": {
-          "control_transformation_job": {
+          "submit_transformation_job": {
             "job_id": "abcdefgh-1234-5678-abcd-cccccccccccc",
             "status": "running",
             "message": "The job is being processed",
@@ -345,6 +345,88 @@
             "status": "running",
             "message": "The job is being processed",
             "request": "https://harmony.earthdata.nasa.gov/C2949811996-POCLOUD/ogc-api-coverages/1.0.0/collections/parameter_vars/coverage/rangeset?forceAsync=true&outputcrs=EPSG%3A3413&granuleId=G4175922691-POCLOUD&variable=all"
+          }
+        }
+      }
+    },
+    {
+      "id": "chain-1-collection-granule-transform-check",
+      "input": {
+        "question": "Find the collection ID for the NLDAS_FORA0125_H collection. Then find granules between 2018-10-01 08:00 and 2018-10-01 12:00 UTC. Then subset them to the -74.02, 40.70, -73.92, 40.82 bounding box, keeping only the Tair, lon, and lat variables (but do not repeat the temporal range for the transformation job). Finally, check the status of that job."
+      },
+      "metadata": {
+        "expected_tool_sequence": [
+          "get_collections",
+          "get_granules",
+          "submit_transformation_job",
+          "get_transformation_job_status"
+        ],
+        "expected_tool_call": "get_transformation_job_status",
+        "expected_tool_arguments": {
+          "job_id": "123"
+        },
+        "mock_tool_responses": {
+          "get_collections": {
+            "status": "success",
+            "error_message": null,
+            "total_hits": 1,
+            "collections": [
+              {
+                "abstract": "This data set contains the primary forcing hourly data \"File A\" for Phase 2 of the North American Land Data Assimilation System (NLDAS-2).  The data are in 1/8th degree grid spacing and range from Jan 1979 to the present. The temporal resolution is hourly.",
+                "concept_id": "C2033151148-GES_DISC",
+                "doi": "10.5067/THUF4J1RLSYG",
+                "entry_title": "NLDAS Primary Forcing Data L4 Hourly 0.125 x 0.125 degree V2.0 (NLDAS_FORA0125_H) "
+              }
+            ]
+          },
+          "get_granules": {
+            "status": "success",
+            "total_hits": 5,
+            "granules": [
+              {
+                "concept_id": "G2034685978-GES_DISC",
+                "time_end": "2018-10-01T08:00:00Z",
+                "time_start": "2018-10-01T08:00:00Z"
+              },
+              {
+                "concept_id": "G2034685980-GES_DISC",
+                "time_end": "2018-10-01T09:00:00Z",
+                "time_start": "2018-10-01T09:00:00Z"
+              },
+              {
+                "concept_id": "G2034685982-GES_DISC",
+                "time_end": "2018-10-01T10:00:00Z",
+                "time_start": "2018-10-01T10:00:00Z"
+              },
+              {
+                "concept_id": "G2034685984-GES_DISC",
+                "time_end": "2018-10-01T11:00:00Z",
+                "time_start": "2018-10-01T11:00:00Z"
+              },
+              {
+                "concept_id": "G2034685985-GES_DISC",
+                "time_end": "2018-10-01T12:00:00Z",
+                "time_start": "2018-10-01T12:00:00Z"
+              }
+            ]
+          },
+          "submit_transformation_job": {
+            "job_id": "123",
+            "status": "running",
+            "message": "The job is being processed",
+            "progress": 0,
+            "created_at": "2026-12-16T03:00:00.000000Z",
+            "request": "https://harmony.earthdata.nasa.gov/C2033151148-GES_DISC/ogc-api-coverages/1.0.0/collections/parameter_vars/coverage/rangeset?forceAsync=true&subset=lat(40.7%3A40.82)&subset=lon(-74.02%3A-73.92)&subset=time(%222018-10-01T08%3A00%3A00%2B00%3A00%22%3A%222018-10-01T12%3A00%3A00%2B00%3A00%22)&variable=Tair&variable=lat&variable=lon&label=harmony-mcp&label=harmony-py",
+            "num_input_granules": 5
+          }, 
+          "get_transformation_job_status": {
+            "code": null,
+            "description": null,
+            "status": "running",
+            "message": "The job is being processed",
+            "progress": 1,
+            "num_input_granules": 5,
+            "job_id": "123"
           }
         }
       }
