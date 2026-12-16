@@ -151,6 +151,7 @@ def geojson_layer(
     *,
     color: str = "rgba(255,255,255,0.25)",
     stroke_color: str = "#fff",
+    radius: int = 6,
     stroke_width: float = 3.0,
     name: str = "layer",
 ) -> dict:
@@ -163,6 +164,8 @@ def geojson_layer(
         is_linestring:      Indicates whether or not event geometry should be rendered as a path.
         color:              Fill color for each point in the feature.
         stroke_color:       Feature's stroke color.
+        radius:             Radius of point circles
+        stroke_width:       The stroke thickness.
         name:               Layer name passed to ``addLayer``.
     """
     return {
@@ -174,6 +177,7 @@ def geojson_layer(
             "is_linestring": is_linestring,
             "color": color,
             "stroke_color": stroke_color,
+            "radius": radius,
             "stroke_width": stroke_width,
         }),
     }
