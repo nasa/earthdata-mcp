@@ -1,0 +1,38 @@
+{
+    "name": "sample_cog_timeseries",
+    "module": "tool",
+    "description": "Read a single-pixel time series from HLS (Harmonized Landsat Sentinel-2) Cloud Optimized GeoTIFFs using HTTP range requests. Returns [{date, value}] for a lon/lat point over a date range without downloading whole granule files.\n\nSupported collections: HLSS30 (Sentinel-2 at 30 m) and HLSL30 (Landsat at 30 m).\n\nKey parameters:\n- lon, lat: WGS84 point. Longitude comes first.\n- start, end: Inclusive ISO date range (≤ 2 years)\n- band: HLS band name from the filename suffix (e.g. B01, B04, B8A)\n- mask: When true, pixels flagged as cloud, cloud shadow, or adjacent to cloud are returned with value: null and a reason\n\nOutput:\n- series: [{date, value, granule}] sorted by date. Cloudy or masked dates stay in the list with value: null and a reason so gaps are visible.\n- Values are surface reflectance (raw × 0.0001). A value of null with reason 'nodata' means the raw value was -9999.\n- summary: {granules_found, valid, masked, outside_footprint, errors}\n\nThis tool transfers only the tile(s) containing the point (~100 KB per file), not the full 5 MB granule. Output is a few KB for a year of data.\n\nAuthentication: requires NASA Earthdata Login (EDL) credentials. If unauthenticated, the tool will prompt you to log in.",
+    "version": "1.0.0",
+    "tags": [
+        "nasa",
+        "earthdata",
+        "hls",
+        "landsat",
+        "sentinel",
+        "cog",
+        "time-series",
+        "remote-sensing"
+    ],
+    "entry_function": "sample_cog_timeseries",
+    "enabled": true,
+    "require_auth": true,
+    "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+    },
+    "examples": {
+        "single_band": {
+            "description": "One year of B04 (red) reflectance at a point in Queensland, Australia",
+            "params": {
+                "collection": "HLSS30",
+                "lon": 154.8108,
+                "lat": -11.4087,
+                "band": "B04",
+                "start": "2026-01-01",
+                "end": "2026-12-31"
+            }
+        }
+    }
+}
