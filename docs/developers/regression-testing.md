@@ -18,13 +18,13 @@ Prerequisites: MCP server running locally (`uv run server.py http`), `.env` file
 
 ```bash
 # Push the golden dataset to Langfuse (run once, or after editing the dataset file)
-uv run python evals/regression_test.py publish
+uv run python -m evals.regression_test publish
 
 # Run experiments and print scores
-uv run python evals/regression_test.py run
+uv run python -m evals.regression_test run
 
 # Publish then run in one shot
-uv run python evals/regression_test.py publish-and-run
+uv run python -m evals.regression_test publish-and-run
 ```
 
 **CI gate** — set `RUN_MCP_REGRESSION=1` to include the test in `pytest`:
@@ -64,7 +64,7 @@ Each item defines a question, expected outputs, and metadata that drives the eva
 | `id` | Stable identifier — used by Langfuse to upsert items without duplication |
 | `input.question` | The natural-language question sent to the model |
 | `metadata.expected_tool_call` | The tool that must be called |
-| `metadata.expected_tool_arguments` | Argument key/value pairs the tool must receive |
+| `metadata.expected_tool_arguments` | Argument key/value pairs the tool must receive. Use `{"$any_of": ["image/tiff", "GeoTIFF"]}` as a value to accept several alternatives |
 | `metadata.expected_tool_sequence` | Ordered list of tools for multi-turn queries |
 | `metadata.expected_no_tool_calls` | Set to `true` for off-topic / abstention cases |
 | `metadata.check_no_hallucinated_args` | Enable hallucination check against the tool's `inputSchema` |

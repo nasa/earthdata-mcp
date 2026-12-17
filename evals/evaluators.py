@@ -11,11 +11,14 @@ from deepeval.test_case import LLMTestCase, MCPServer, MCPToolCall
 from langfuse import Evaluation, observe
 from pydantic import BaseModel, Field
 
-from evals.sandbox_agent import _AgentResult, _bedrock_agent_task
+from evals.sandbox_agent import _AgentResult, _bedrock_agent_task, _resolve_mcp_target
 
 # ---------------------------------------------------------------------------
-# Inlined from mcpevals (mcp-agent is incompatible with mcp>=2; server.py
-# requires mcp>=2 for build_resource_metadata_url added in that release)
+# Inlined from mcp-eval <https://github.com/lastmile-ai/mcp-eval>
+# (Apache 2.0 License)
+# Source: src/mcp_eval/evaluators, src/mcp_eval/metrics.py
+# Reason: mcp-agent is incompatible with mcp>=2; server.py requires mcp>=2 for
+# build_resource_metadata_url added in that release
 # ---------------------------------------------------------------------------
 
 
@@ -69,6 +72,16 @@ class ToolWasCalled(_SyncEvaluator):
         return EvaluatorResult(passed=len(calls) >= self.min_times, actual=len(calls))
 
 
+ANY_OF_KEY = "$any_of"
+
+
+def _arg_matches(actual: Any, expected: Any) -> bool:
+    """Equality check; an expected value of {"$any_of": [...]} accepts any listed option."""
+    if isinstance(expected, dict) and set(expected) == {ANY_OF_KEY}:
+        return any(_arg_matches(actual, option) for option in expected[ANY_OF_KEY])
+    return actual == expected
+
+
 class ToolCalledWith(ToolWasCalled):
     def __init__(self, tool_name: str, expected_args: dict):
         super().__init__(tool_name)
@@ -77,7 +90,9 @@ class ToolCalledWith(ToolWasCalled):
     def evaluate_sync(self, ctx: EvaluatorContext) -> EvaluatorResult:
         calls = [c for c in ctx.tool_calls if c.name == self.tool_name]
         matching = [
-            c for c in calls if all(c.arguments.get(k) == v for k, v in self.expected_args.items())
+            c
+            for c in calls
+            if all(_arg_matches(c.arguments.get(k), v) for k, v in self.expected_args.items())
         ]
         actual = (
             ", ".join(f"{self.tool_name}({c.arguments})" for c in calls)
@@ -113,9 +128,9 @@ def _get_agent_result(**kwargs) -> _AgentResult:
     """Return the cache-backed _AgentResult for this item's question."""
     input_val = kwargs.get("input", {})
     question = input_val.get("question", "") if isinstance(input_val, dict) else str(input_val)
-    url = os.getenv("MCP_SERVER_URL", "http://127.0.0.1:5001/mcp/v1")
+    url, mock_responses_json = _resolve_mcp_target(kwargs.get("metadata"))
     model_id = os.getenv("BEDROCK_MODEL_ID", DEFAULT_MODEL_ID)
-    return _bedrock_agent_task(question, url, model_id)
+    return _bedrock_agent_task(question, url, model_id, mock_responses_json)
 
 
 def _to_tool_calls(agent_result: _AgentResult) -> list[ToolCall]:
@@ -149,7 +164,7 @@ def _make_eval_context(**kwargs) -> tuple[EvaluatorContext, list[ToolCall]]:
 
 # --- EVALUATOR 1: DeepEval LLM Test Case Judge ---
 @observe(as_type="evaluator")
-def deepeval_mcp_use_judge(**kwargs):
+async def deepeval_mcp_use_judge(**kwargs):
     """Evaluates multi-turn tool usage using AWS Bedrock as an LLM judge."""
     agent_result = _get_agent_result(**kwargs)
     mcp_tools_called = [
@@ -182,7 +197,7 @@ def deepeval_mcp_use_judge(**kwargs):
         include_reason=True,
         async_mode=True,
     )
-    metric.measure(convo_test_case)
+    await metric.a_measure(convo_test_case)
 
     return Evaluation(name="deepeval_mcp_alignment", value=metric.score, comment=metric.reason)
 
