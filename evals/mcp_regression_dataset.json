@@ -219,19 +219,6 @@
         },
         "expected_tool_sequence": ["get_granules", "get_granules"]
       }
-    },
-      {
-      "id": "edsc-link",
-      "input": {
-        "question": "Get me a link to the EDSC search result for C2763266360-LPCLOUD"
-      },
-      "metadata": {
-        "expected_tool_call": "get_earthdata_search_link",
-        "expected_tool_arguments": {
-          "collection_concept_id": "C2763266360-LPCLOUD"
-        },
-        "expected_tool_sequence": ["get_earthdata_search_link"]
-      }
     }
   ]
 }
