@@ -46,28 +46,22 @@
     const app = new App({ name: "earthdata-notebook", version: "1.0.0" });
     let nb = null;
 
-    function showBlocked() {
-      $("notebook").hidden = true;
-      $("notebook").removeAttribute("src");
+    // We always try the frame and react to what actually happens in it. (Hosts'
+    // reported frameDomains lists aren't reliable enough to decide up front: MCPJam's
+    // ChatGPT mode reports one without our origin yet allows the frame.)
+    function showBlocked(reason) {
+      console.info("[earthdata-notebook] showing 'Open in browser':", reason);
+      $("notebook").hidden = true;  // keep it loading, in case it recovers (see below)
       $("blocked").hidden = false;
     }
-
-    // Hosts that report which origins they let the app frame (Claude does, after
-    // connect) tell us up front. No report: try the frame and watch for a CSP block.
-    function hostAllowsFrame(url) {
-      const allowed = app.getHostCapabilities()?.sandbox?.csp?.frameDomains;
-      if (!Array.isArray(allowed)) return true;
-      const origin = new URL(url).origin;
-      return allowed.some((entry) => {
-        if (!entry.includes("*.")) return entry === origin;
-        const [scheme, suffix] = entry.split("*");  // "https://*.example.com"
-        return origin.startsWith(scheme) && origin.endsWith(suffix);
-      });
+    function showFrame() {
+      $("blocked").hidden = true;
+      $("notebook").hidden = false;
     }
 
     // Our iframe is the only frame on the page, so any frame-src block is it.
     document.addEventListener("securitypolicyviolation", (event) => {
-      if (event.effectiveDirective === "frame-src" && nb) showBlocked();
+      if (event.effectiveDirective === "frame-src" && nb) showBlocked("frame-src blocked by the host");
     });
 
     // Our JupyterLite page reports "loading" as soon as it runs and "started" once the
@@ -78,11 +72,15 @@
     let frameStatus = null;
     window.addEventListener("message", (event) => {
       if (event.source !== $("notebook").contentWindow) return;
-      if (event.data?.source === "earthdata-jupyterlite") frameStatus = event.data.type;
+      if (event.data?.source !== "earthdata-jupyterlite") return;
+      frameStatus = event.data.type;
+      if (frameStatus === "started") showFrame();  // also undoes a too-early timeout
     });
     function watchFrame() {
-      setTimeout(() => { if (!frameStatus) showBlocked(); }, LOAD_TIMEOUT_MS);
-      setTimeout(() => { if (frameStatus !== "started") showBlocked(); }, START_TIMEOUT_MS);
+      setTimeout(() => { if (!frameStatus) showBlocked("no 'loading' from the frame"); }, LOAD_TIMEOUT_MS);
+      setTimeout(() => {
+        if (frameStatus !== "started") showBlocked(`no 'started' from the frame (last: ${frameStatus})`);
+      }, START_TIMEOUT_MS);
     }
 
     app.ontoolresult = (result) => {
@@ -92,9 +90,8 @@
       $("status").hidden = true;
       $("open").disabled = false;
       $("download").disabled = !(app.getHostCapabilities()?.downloadFile || nb.download_url);
-      if (!hostAllowsFrame(nb.notebook_url)) return showBlocked();
       $("notebook").src = nb.notebook_url;
-      $("notebook").hidden = false;
+      showFrame();
       if (nb.self_hosted) watchFrame();
     };
 
