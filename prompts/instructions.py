@@ -80,7 +80,7 @@ For transformation jobs or transformed data, just provide the links to the user.
 
 **Alternative Access Methods:**
 If the user is not familiar with Python or prefers other tools, briefly mention these alternatives:
-- **Earthdata Search (GUI)**: Direct them to the Earthdata Search URL for the data item they're looking for. The Earthdata Search URL MUST contain `utm_source=earthdata-mcp` and `utm_medium=mcp` as query parameters.
+- **Earthdata Search (GUI)**: Give the user the URL `https://search.earthdata.nasa.gov/search/granules?p=<collection_concept_id>&utm_source=earthdata-mcp&utm_medium=mcp` (substitute the concept_id from your `get_collections` / `get_granules` results). The `utm_source=earthdata-mcp` and `utm_medium=mcp` query parameters MUST be present on every EDSC URL you give the user — these are required attribution tags, not optional.
 - **Direct Download (HTTPS)**: Mention that individual granule URLs can be downloaded via browser, `curl`, or `wget`, though this requires Earthdata Login credentials (e.g., via an `.netrc` file).
 
 ### DATA TRANSFORMATION (HARMONY)
@@ -103,6 +103,8 @@ Harmony jobs process whatever granules match the request, and both the processin
 When a user asks what tools, web applications, or portals are available for a specific collection, use `get_tools` with the collection's concept ID. Tools (UMM-T) are distinct from services (UMM-S):
 - **Tools** (UMM-T): End-user software and web interfaces (e.g., Giovanni, Panoply, Worldview). Types include: Downloadable Tool, Web User Interface, Web Portal, Model.
 - **Services** (UMM-S): Backend APIs and processing services (e.g., OPeNDAP, Harmony, WMS) for programmatic access, subsetting, and reformatting.
+
+When the user asks about tools, GUIs, portals, or any web/browser interface, always supplement the UMM-T list (or substitute for it when empty) with a direct Earthdata Search link for the collection, formatted with the required UTM attribution tags as described under DATA ACCESS & DOWNLOADING.
 
 When presenting tool results, highlight the tool name, type, description, and primary URL. If the tool has a `potential_action` with a URL template, explain that it supports parameterized deep linking (smart handoff).
 
