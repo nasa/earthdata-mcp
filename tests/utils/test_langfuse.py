@@ -242,6 +242,8 @@ def test_log_tool_call_serializes_pydantic_parameters():
     from pydantic import BaseModel
 
     class Point(BaseModel):
+        """Minimal model with a datetime field."""
+
         time: datetime
         value: float | None
 
