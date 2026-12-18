@@ -1,6 +1,7 @@
 """Query EONET for natural events."""
 
 import base64
+from copy import deepcopy
 import json
 import logging
 from pathlib import Path
@@ -35,10 +36,6 @@ logger = logging.getLogger(__name__)
 
 def _get_coords(feature: dict) -> list:
     return feature["geometry"]["coordinates"]
-
-
-def _is_shared_event(prev_feature: dict, feature: dict) -> bool:
-    return feature["properties"]["id"] == prev_feature["properties"]["id"]
 
 
 def _get_icon_from_cat(category):
@@ -83,21 +80,27 @@ def _build_response(results: dict, category: str) -> dict:
 
             # Create the layers
             feature_layers = []             # Map layers
-            linestring_list = []            # Stores all features for a single event if multiple features belong to a single event
             features = results["features"]
-            previous_feature = features[0]
             index = 0
             while index < len(features): # pylint: disable=consider-using-enumerate
+                linestring_list = []
                 counter = index
-                # Collect all features for a single event (compare current event ID with previous event ID)
-                while (counter < len(features)) and _is_shared_event(previous_feature, features[counter]):
-                    if features[counter]["geometry"]["type"] == "Point":
+                current_id = features[index]["properties"]["id"]
+
+                while counter < len(features) and (features[counter]["properties"]["id"] == current_id):    # Collect all features for a single event (by ID)
+                    if features[counter]["geometry"]["type"] == "Point":                # Extract Points to build LineString
                         linestring_list.append(features[counter])
-                        previous_feature = features[counter]
+                    else:
+                        feature_layers.append(geojson_layer(                            # Polygons should be added as is
+                            features[counter],
+                            _get_icon_from_cat(category),
+                            features[counter]["properties"]["id"],
+                            False
+                        ))
                     counter = counter + 1
 
-                if len(linestring_list) != 0:
-                    linestring_feature = features[index]                                # Capture current feature
+                if len(linestring_list) > 1:
+                    linestring_feature = deepcopy(features[index])                      # Capture current feature
                     linestring_feature["geometry"]["type"] = "LineString"               # Set that feature's type to LineString
                     linestring_coords = [_get_coords(f) for f in linestring_list]       # Extract each LineString position to create a list of coordinates
                     linestring_feature["geometry"]["coordinates"] = linestring_coords   # Set the feature's coordinates to the new coordinate list
@@ -106,15 +109,14 @@ def _build_response(results: dict, category: str) -> dict:
                         linestring_feature["properties"]["id"],
                         True
                     ))
-                    index = counter
-                    linestring_list = []                                    # Reset the LineString list for the next feature
-                else:
-                    feature_layers.append(geojson_layer(features[index],    # Pass in current feature as is
+                elif len(linestring_list) == 1:
+                    feature_layers.append(geojson_layer(    # Current feature is just a Point, so create a layer for that Point
+                        linestring_list[0],
                         _get_icon_from_cat(category),
-                        features[index]["properties"]["id"],
+                        linestring_list[0]["properties"]["id"],
                         False
                     ))
-                    index = index + 1
+                index = counter     # Advance index past all of the features that have been converted to a LineString
 
             # Create MapSpec
             spec = MapSpec(
