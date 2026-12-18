@@ -115,6 +115,7 @@ The Earthdata MCP Server configures the following tools to search across the CMR
 ### Visualization Tools
 
 *   **`show_map`**: Renders an interactive terra-map for a CMR collection. Loads GIBS satellite imagery automatically when the collection has GIBS layers registered in CMR. Raises an error if the collection has no GIBS imagery. Can also render a bare basemap with no collection.
+*   **`show_time_series`**: Renders an interactive time-series line chart (hover tooltips, legend toggles) from one to ten named series of `{time, value}` points that the agent already has, for example an area-averaged variable from a Harmony job. It does not fetch data itself. Null values are drawn as gaps, and an optional `collection_concept_id` is cited under the chart. Clients without MCP Apps support receive per-series summary statistics as text.
 
 ### Data Transformation Tools (Harmony) (require Earthdata Login authentication — see Authentication)
 

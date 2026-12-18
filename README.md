@@ -15,6 +15,7 @@ For a detailed breakdown of how tool inputs and outputs map to the APIs and sche
 - **`get_tools`**: Finds web portals (e.g., Giovanni, Worldview) and downloadable software (e.g., Panoply) associated with a collection, returning URLs and deep-linking templates.
 - **`get_citations`**: Discovers citation records (publications, DOIs) associated with a collection, or looks up citations directly by identifier.
 - **`get_variables`**: Discovers scientific variables and measurements associated with a collection, or looks up variables by keyword. Use this to understand specific data parameters (scale, offset, fill values) before downloading or analyzing data.
+- **`show_time_series`**: Renders an interactive time-series line chart (an MCP Apps card with hover tooltips and legend toggles) from data values the agent already has, such as an area-averaged variable from a Harmony job.
 
 ### Agent Workflow Instructions
 

@@ -1,0 +1,36 @@
+{
+  "name": "show_time_series",
+  "description": "Render an interactive time-series line chart (hover tooltips, legend toggles) from values you already have, such as an area-averaged variable returned by a Harmony job or read from downloaded granules. Pass one to ten named series of {time, value} points on a shared time axis; use null values for gaps. This tool only draws the values it is given: it does not fetch data, so never pass made-up or estimated values. Optionally pass the source collection_concept_id so it is cited under the chart.",
+  "version": "1.0.0",
+  "entry_function": "show_time_series",
+  "module": "tool",
+  "tags": [
+    "nasa",
+    "earthdata",
+    "visualization",
+    "chart",
+    "time-series"
+  ],
+  "app": { "csp_profile": "chart" },
+  "examples": {
+    "single_series": {
+      "description": "Plot monthly mean precipitation for one location",
+      "params": {
+        "title": "Monthly precipitation, Austin TX (2023)",
+        "subtitle": "GPM IMERG Final monthly (GPM_3IMERGM), mm/hr",
+        "collection_concept_id": "C2723754851-GES_DISC",
+        "series": [
+          {
+            "name": "Precipitation (mm/hr)",
+            "points": [
+              {"time": "2023-01-01", "value": 0.09},
+              {"time": "2023-02-01", "value": 0.07},
+              {"time": "2023-03-01", "value": null},
+              {"time": "2023-04-01", "value": 0.14}
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

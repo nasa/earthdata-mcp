@@ -234,6 +234,38 @@ def test_log_tool_call_with_session_and_agent():
         assert logged["client_info"]["client_url"] == "https://claude.com/claude-code"
 
 
+def test_log_tool_call_serializes_pydantic_parameters():
+    """Nested Pydantic models and datetimes in tool parameters must not break logging."""
+    import json
+    from datetime import datetime
+
+    from pydantic import BaseModel
+
+    class Point(BaseModel):
+        time: datetime
+        value: float | None
+
+    with (
+        patch.dict(
+            "sys.modules",
+            {
+                "fastmcp.server.dependencies": MagicMock(
+                    get_http_request=MagicMock(return_value=None),
+                    get_context=MagicMock(return_value=None),
+                )
+            },
+        ),
+        patch("util.langfuse.logger") as mock_logger,
+    ):
+        log_tool_call(
+            {"name": "show_time_series", "version": "1.0.0"},
+            {"points": [Point(time=datetime(2023, 1, 1), value=1.5)], "when": datetime(2023, 1, 2)},
+        )
+        logged = json.loads(mock_logger.info.call_args[0][0])
+        assert logged["parameters"]["points"] == [{"time": "2023-01-01T00:00:00", "value": 1.5}]
+        assert logged["parameters"]["when"] == "2023-01-02 00:00:00"
+
+
 def test_log_tool_call_unknown_context():
     """Falls back gracefully when no HTTP request context is available."""
     with (

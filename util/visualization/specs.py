@@ -1,15 +1,17 @@
-"""Renderer-neutral spec for the map card.
+"""Renderer-neutral specs for the map and chart cards.
 
 Contract between data tools and renderers:
 
-    CMR / tool outputs  ->  MapSpec  ->  map_card (Prefab card)
+    CMR / tool outputs  ->  MapSpec         ->  map_card (Prefab card)
+    tool inputs         ->  TimeSeriesSpec  ->  time_series_card (Prefab card)
 
 Nothing in here knows about HTML or terra-ui.
 """
 
 from __future__ import annotations
 
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -61,3 +63,25 @@ class MapSpec(_Spec):
     @classmethod
     def _bounds(cls, v: list[float] | None) -> list[float] | None:
         return validate_bounds(v) if v is not None else None
+
+
+class SeriesSpec(_Spec):
+    """One line of a time-series chart: a label plus (time, value) points.
+
+    A value of None is a gap. Times without a timezone are treated as UTC.
+    """
+
+    name: str = Field(max_length=100)
+    color: str | None = None
+    points: list[tuple[datetime, float | None]]
+
+
+class TimeSeriesSpec(_Spec):
+    """Everything needed to render a time-series chart card."""
+
+    title: str = Field(max_length=200)
+    subtitle: str | None = Field(default=None, max_length=300)
+    series: list[SeriesSpec] = Field(min_length=1)
+    curve: Literal["linear", "smooth", "step"] = "linear"
+    height: int = Field(default=360, ge=200, le=1200)
+    notes: list[str] = Field(default_factory=list)

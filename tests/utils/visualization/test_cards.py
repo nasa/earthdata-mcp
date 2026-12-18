@@ -68,3 +68,17 @@ def test_map_html_layer_with_js_generates_script():
     html = map_html(spec)
     assert "addLayer" in html
     assert "my-layer" in html
+
+
+def test_time_series_card_renders_to_prefab():
+    """time_series_card must produce a Card that renders inside a PrefabApp."""
+    from datetime import datetime
+
+    from util.visualization import SeriesSpec, TimeSeriesSpec, time_series_card
+
+    spec = TimeSeriesSpec(
+        title="TS",
+        series=[SeriesSpec(name="a", points=[(datetime(2023, 1, 1), 1.0)])],
+    )
+    html = PrefabApp(title="t", view=time_series_card(spec)).html()
+    assert "LineChart" in html

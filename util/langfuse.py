@@ -177,6 +177,13 @@ def _resolve_http_headers_from_mcp_context() -> dict:
         return {}
 
 
+def _json_default(value):
+    """Serialize tool parameters json can't handle natively (Pydantic models, datetimes)."""
+    if hasattr(value, "model_dump"):
+        return value.model_dump(mode="json")
+    return str(value)
+
+
 def log_tool_call(
     tool_kwargs: dict,
     parameters: dict | None = None,
@@ -228,7 +235,7 @@ def log_tool_call(
         "http_headers": headers,
     }
 
-    logger.info(json.dumps(record))
+    logger.info(json.dumps(record, default=_json_default))
 
 
 def _resolve_client_info_from_mcp_context() -> dict:

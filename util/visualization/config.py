@@ -34,6 +34,12 @@ def map_csp_domains() -> dict[str, list[str]]:
     return {"connect_domains": origins, "resource_domains": origins}
 
 
+def chart_csp_domains() -> dict[str, list[str]]:
+    """Charts render with Prefab's built-in components and fetch nothing external."""
+    return {}
+
+
 CSP_PROFILES = {
     "map": map_csp_domains,
+    "chart": chart_csp_domains,
 }
