@@ -1,6 +1,6 @@
 # Adding an Environment Variable
 
-If your Python code requires a new environment variable (e.g. `MY_NEW_API_KEY`), you must explicitly plumb it through the deployment pipeline so it is injected into the AWS ECS Fargate container.
+If your Python code requires a new environment variable (e.g. `MY_NEW_API_KEY`), you must explicitly pump it through the deployment pipeline so it is injected into the AWS ECS Fargate container.
 
 Follow these 4 steps to add a new environment variable:
 

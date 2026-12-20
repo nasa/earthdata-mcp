@@ -1,9 +1,10 @@
 # earthdata-mcp
 
-An MCP (Model Context Protocol) server providing LLM agents with direct access to NASA's Common Metadata Repository (CMR). This integration enables users to agentically discover, verify, and access Earth science datasets through natural language interfaces.
+An MCP (Model Context Protocol) server providing LLM agents with direct access to NASA's Earth science data APIs, currently the Common Metadata Repository (CMR). This integration enables users to agentically discover, verify, and access Earth science datasets through natural language interfaces.
 
-To start querying Earthdata immediately, see **[Connecting to the Server](#for-consumers-connecting-to-the-server)**.
-For a detailed breakdown of how tool inputs and outputs map to the underlying CMR APIs and UMM schemas, see the **[Parameter Support Reference](docs/consumers/SUPPORTED_PARAMETERS.md)**.
+To start querying Earthdata immediately, see **[Connecting to the Server](#for-consumers-connecting-to-the-server)** below, or the **[user guide](https://nasa.github.io/earthdata-mcp/consumers/earthdata-mcp-server-user-guide/)** on the documentation site for client setup, example queries, and troubleshooting.
+The public consumer documentation is published at **[nasa.github.io/earthdata-mcp](https://nasa.github.io/earthdata-mcp/)** and maintained in [docs/](docs/README.md#public-documentation-site).
+For a detailed breakdown of how tool inputs and outputs map to the APIs and schemas behind them, see the **[Parameter Support Reference](docs/consumers/supported-parameters.md)**.
 
 ### Available Tools
 
@@ -63,7 +64,7 @@ If you want to contribute to the server or run it locally, follow these steps.
 
 ### Prerequisites
 
-- Python 3.13+
+- Python 3.14+
 - [uv](https://docs.astral.sh/uv/) package manager
 
 ### Installation
@@ -109,6 +110,37 @@ uv run pytest -v
 
 # Run specific test file
 uv run pytest tests/test_server.py
+```
+
+### Regression Testing
+
+The regression suite runs a golden dataset through a live Bedrock agentic loop and scores results in Langfuse. It requires a running MCP server, AWS credentials, and Langfuse env vars (see `.env.example`).
+
+**Commands**
+
+```bash
+# Push the golden dataset to Langfuse (run once, or after editing mcp_regression_dataset.json)
+uv run python evals/regression_test.py publish
+
+# Run experiments against the live dataset and print scores
+uv run python evals/regression_test.py run
+
+# Publish then run in one shot
+uv run python evals/regression_test.py publish-and-run
+```
+
+**Key files**
+
+| File | Purpose |
+|---|---|
+| `evals/mcp_regression_dataset.json` | Golden test cases (questions + expected tool calls / sequences) |
+| `evals/evaluators.py` | Langfuse evaluator functions (tool coverage, argument quality, sequence, abstention, hallucination) |
+| `evals/sandbox_agent.py` | Bedrock + MCP agentic loop; results are `cache`-backed so evaluators reuse the same run |
+
+**CI gate**: set `RUN_MCP_REGRESSION=1` to include the regression experiment in `pytest`.
+
+```bash
+RUN_MCP_REGRESSION=1 uv run pytest tests/regression/test_regression.py -v
 ```
 
 ### MCP Inspector (Interactive Testing)

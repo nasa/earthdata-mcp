@@ -25,7 +25,7 @@ resource "aws_ecs_cluster" "mcp" {
 # CloudWatch Log Group for MCP server
 resource "aws_cloudwatch_log_group" "mcp_server" {
   name              = "/ecs/${var.environment_name}-earthdata-mcp-server"
-  retention_in_days = 14
+  retention_in_days = 60
 
   tags = var.tags
 }
@@ -288,6 +288,10 @@ resource "aws_ecs_task_definition" "mcp" {
         {
           name  = "HARMONY_ENV"
           value = var.harmony_env
+        },
+        {
+          name  = "EXTRA_ALLOWED_HTTPS_REDIRECT_URIS"
+          value = var.extra_allowed_https_redirect_uris
         }
       ]
 

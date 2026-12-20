@@ -42,6 +42,7 @@ set -e
 # | bamboo_URS_CLIENT_SECRET        | No       |                                |
 # | bamboo_URS_JWKS_PATH            | No       | /.well-known/edl_sit_jwks.json |
 # | bamboo_HARMONY_ENV              | No       | prod                           |
+# | bamboo_EXTRA_ALLOWED_HTTPS_REDIRECT_URIS | No    |                                |
 # +---------------------------------+----------+--------------------------------+
 
 # Set AWS credentials from Bamboo variables
@@ -88,6 +89,7 @@ export TF_VAR_load_balancer_name="${bamboo_LOAD_BALANCER_NAME}"
 [ -n "$bamboo_URS_JWKS_PATH" ] && export TF_VAR_urs_jwks_path="$bamboo_URS_JWKS_PATH"
 
 [ -n "$bamboo_HARMONY_ENV" ] && export TF_VAR_harmony_env="$bamboo_HARMONY_ENV"
+[ -n "$bamboo_EXTRA_ALLOWED_HTTPS_REDIRECT_URIS" ] && export TF_VAR_extra_allowed_https_redirect_uris="$bamboo_EXTRA_ALLOWED_HTTPS_REDIRECT_URIS"
 
 # Store Langfuse secret in SSM SecureString if provided
 if [ -n "$bamboo_LANGFUSE_SECRET_KEY" ]; then

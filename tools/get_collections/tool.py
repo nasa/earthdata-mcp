@@ -1,7 +1,9 @@
 """Direct CMR collection search tool."""
 
+import json
 import logging
 
+from fastmcp.exceptions import ToolError
 from langfuse import observe
 
 from models.pagination import (
@@ -22,6 +24,7 @@ from models.tools.get_collections import (
     TemporalEndDateParam,
     TemporalStartDateParam,
 )
+from models.tools.get_events import SpatialGeoJSONGeometryParam
 from util.cmr.client import CMRError, search_cmr
 from util.cmr.search_tools import (
     build_spatial_files,
@@ -30,6 +33,7 @@ from util.cmr.search_tools import (
 )
 from util.langfuse import trace_update
 from util.pagination import apply_field_filter, encode_cursor, resolve_cursor
+from util.spatial import is_geojson_geometry
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +46,7 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
     provider: ProviderParam = None,
     temporal_start_date: TemporalStartDateParam = None,
     temporal_end_date: TemporalEndDateParam = None,
-    spatial_wkt_geometry: SpatialWktGeometryParam = None,
+    spatial_geometry: SpatialWktGeometryParam | SpatialGeoJSONGeometryParam = None,
     platform: list[str] | None = None,
     instrument: list[str] | None = None,
     processing_level_id: list[str] | None = None,
@@ -55,7 +59,7 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
 
     Unfiltered searches are supported and return a broad set of collections sorted by usage.
     When the user's question involves a specific time period or geographic area, always include
-    temporal_start_date/temporal_end_date and/or spatial_wkt_geometry. A keyword-only search
+    temporal_start_date/temporal_end_date and/or spatial_geometry. A keyword-only search
     returns collections whose metadata mentions the terms but whose declared extent may be global
     or multi-decadal — presence in results does not confirm data exists for a specific region or
     period. Use filters here, then confirm actual granule availability with get_granules.
@@ -87,11 +91,14 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
         metadata["temporal_start_date"] = temporal_start_date
     if temporal_end_date:
         metadata["temporal_end_date"] = temporal_end_date
-    if spatial_wkt_geometry:
-        metadata["spatial_wkt_geometry"] = (
-            spatial_wkt_geometry[:200] + "..."
-            if len(spatial_wkt_geometry) > 200
-            else spatial_wkt_geometry
+    if spatial_geometry:
+        spatial_str = (
+            json.dumps(spatial_geometry)
+            if is_geojson_geometry(spatial_geometry)
+            else spatial_geometry
+        )
+        metadata["spatial_geometry"] = (
+            spatial_str[:200] + "..." if len(spatial_str) > 200 else spatial_str
         )
 
     trace_update(
@@ -107,7 +114,7 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
             provider=provider,
             temporal_start_date=temporal_start_date,
             temporal_end_date=temporal_end_date,
-            spatial_wkt_geometry=spatial_wkt_geometry,
+            spatial_geometry=spatial_geometry,
             platform=platform or [],
             instrument=instrument or [],
             processing_level_id=processing_level_id or [],
@@ -158,12 +165,11 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
                 if isinstance(v, list):
                     normalized_cursor[k] = sorted(v)
 
-            if normalized_search != normalized_cursor or spatial_wkt != params.spatial_wkt_geometry:
-                return GetCollectionsOutput(
-                    status=SearchStatus.ERROR,
-                    error_message="Cursor parameters are query-scoped. You cannot change search parameters when paginating.",
-                    next_cursor=None,
-                ).model_dump()
+            if normalized_search != normalized_cursor or spatial_wkt != params.spatial_geometry:
+                raise ToolError(
+                    "get_collections CursorScopeError: Cursor parameters are query-scoped. "
+                    "You cannot change search parameters when paginating."
+                )
 
             if spatial_wkt:
                 files = build_spatial_files(spatial_wkt)
@@ -172,7 +178,7 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
             # replace current params with original ones used in the cursor
             search_params = cursor_value.get("params", {})
         else:
-            files = build_spatial_files(params.spatial_wkt_geometry)
+            files = build_spatial_files(params.spatial_geometry)
             method = "POST" if files else "GET"
         page = next(
             search_cmr(
@@ -185,18 +191,17 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
             ),
             None,
         )
+    except ToolError:
+        raise
     except (CMRError, ValueError, TypeError) as exc:
         logger.warning("Collection search failed: %s", exc)
-        return GetCollectionsOutput(
-            status=SearchStatus.ERROR,
-            error_message=str(exc),
-        ).model_dump()
-    except Exception:  # pylint: disable=broad-exception-caught
+        raise ToolError(f"get_collections {type(exc).__name__}: {str(exc)}") from exc
+    except Exception as exc:  # pylint: disable=broad-exception-caught
         logger.exception("Unexpected error during collection search")
-        return GetCollectionsOutput(
-            status=SearchStatus.ERROR,
-            error_message="An unexpected internal error occurred during collection search.",
-        ).model_dump()
+        raise ToolError(
+            "get_collections InternalError: An unexpected internal error occurred "
+            "during collection search."
+        ) from exc
 
     if page is None:
         return GetCollectionsOutput(status=SearchStatus.NO_RESULTS).model_dump()
@@ -206,7 +211,7 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
     cursor_payload = {"token": page.search_after, "params": search_params}
     if files:
         cursor_payload["spatial"] = (
-            params.spatial_wkt_geometry if not params.cursor else cursor_value.get("spatial")
+            params.spatial_geometry if not params.cursor else cursor_value.get("spatial")
         )
     next_cursor = (
         encode_cursor("cmr", cursor_payload)

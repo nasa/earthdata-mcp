@@ -1,7 +1,9 @@
 """Direct CMR granule search tool."""
 
+import json
 import logging
 
+from fastmcp.exceptions import ToolError
 from langfuse import observe
 
 from models.pagination import (
@@ -10,6 +12,7 @@ from models.pagination import (
     LimitParam,
 )
 from models.tools.cmr_search import SearchStatus
+from models.tools.get_events import SpatialGeoJSONGeometryParam
 from models.tools.get_granules import (
     CloudCoverMaxParam,
     CloudCoverMinParam,
@@ -31,6 +34,7 @@ from util.cmr.search_tools import (
 )
 from util.langfuse import trace_update
 from util.pagination import apply_field_filter, encode_cursor, resolve_cursor
+from util.spatial import is_geojson_geometry
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +44,7 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
     collection_concept_id: CollectionConceptIdParam,
     temporal_start_date: TemporalStartDateParam = None,
     temporal_end_date: TemporalEndDateParam = None,
-    spatial_wkt_geometry: SpatialWktGeometryParam = None,
+    spatial_geometry: SpatialWktGeometryParam | SpatialGeoJSONGeometryParam = None,
     cloud_cover_min: CloudCoverMinParam = None,
     cloud_cover_max: CloudCoverMaxParam = None,
     day_night_flag: DayNightFlagParam = None,
@@ -52,7 +56,7 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
     """Search CMR granules for a single parent collection, returning paginated results.
 
     When checking data availability for a specific time period or geographic area, always
-    provide temporal_start_date/temporal_end_date and/or spatial_wkt_geometry. Without these
+    provide temporal_start_date/temporal_end_date and/or spatial_geometry. Without these
     filters the results reflect the entire collection archive and total_hits will be non-zero
     even when no granules exist for the area or period the user cares about.
 
@@ -80,11 +84,14 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
         metadata["temporal_start_date"] = temporal_start_date
     if temporal_end_date:
         metadata["temporal_end_date"] = temporal_end_date
-    if spatial_wkt_geometry:
-        metadata["spatial_wkt_geometry"] = (
-            spatial_wkt_geometry[:200] + "..."
-            if len(spatial_wkt_geometry) > 200
-            else spatial_wkt_geometry
+    if spatial_geometry:
+        spatial_str = (
+            json.dumps(spatial_geometry)
+            if is_geojson_geometry(spatial_geometry)
+            else spatial_geometry
+        )
+        metadata["spatial_geometry"] = (
+            spatial_str[:200] + "..." if len(spatial_str) > 200 else spatial_str
         )
     if cloud_cover_min is not None:
         metadata["cloud_cover_min"] = cloud_cover_min
@@ -101,7 +108,7 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
             collection_concept_id=collection_concept_id,
             temporal_start_date=temporal_start_date,
             temporal_end_date=temporal_end_date,
-            spatial_wkt_geometry=spatial_wkt_geometry,
+            spatial_geometry=spatial_geometry,
             cloud_cover_min=cloud_cover_min,
             cloud_cover_max=cloud_cover_max,
             day_night_flag=day_night_flag,
@@ -145,19 +152,18 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
                 if isinstance(v, list):
                     normalized_cursor[k] = sorted(v)
 
-            if normalized_search != normalized_cursor or spatial_wkt != params.spatial_wkt_geometry:
-                return GetGranulesOutput(
-                    status=SearchStatus.ERROR,
-                    error_message="Cursor parameters are query-scoped. You cannot change search parameters when paginating.",
-                    next_cursor=None,
-                ).model_dump()
+            if normalized_search != normalized_cursor or spatial_wkt != params.spatial_geometry:
+                raise ToolError(
+                    "get_granules CursorScopeError: Cursor parameters are query-scoped. "
+                    "You cannot change search parameters when paginating."
+                )
 
             search_params = cursor_value.get("params", {})
             if spatial_wkt:
                 files = build_spatial_files(spatial_wkt)
                 method = "POST"
         else:
-            files = build_spatial_files(params.spatial_wkt_geometry)
+            files = build_spatial_files(params.spatial_geometry)
             method = "POST" if files else "GET"
         page = next(
             search_cmr(
@@ -170,18 +176,17 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
             ),
             None,
         )
+    except ToolError:
+        raise
     except (CMRError, ValueError, TypeError) as exc:
         logger.warning("Granule search failed: %s", exc)
-        return GetGranulesOutput(
-            status=SearchStatus.ERROR,
-            error_message=str(exc),
-        ).model_dump()
-    except Exception:  # pylint: disable=broad-exception-caught
+        raise ToolError(f"get_granules {type(exc).__name__}: {str(exc)}") from exc
+    except Exception as exc:  # pylint: disable=broad-exception-caught
         logger.exception("Unexpected error during granule search")
-        return GetGranulesOutput(
-            status=SearchStatus.ERROR,
-            error_message="An unexpected internal error occurred during granule search.",
-        ).model_dump()
+        raise ToolError(
+            "get_granules InternalError: An unexpected internal error occurred "
+            "during granule search."
+        ) from exc
 
     if page is None:
         return GetGranulesOutput(status=SearchStatus.NO_RESULTS).model_dump()
@@ -191,7 +196,7 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
     cursor_payload = {"token": page.search_after, "params": search_params}
     if files:
         cursor_payload["spatial"] = (
-            params.spatial_wkt_geometry if not params.cursor else cursor_value.get("spatial")
+            params.spatial_geometry if not params.cursor else cursor_value.get("spatial")
         )
     next_cursor = (
         encode_cursor("cmr", cursor_payload)

@@ -10,9 +10,14 @@ This module provides functions to:
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeGuard
 
 from util.resolution import check_disambiguation, group_by_resolution
+
+
+def is_geojson_geometry(obj: object) -> TypeGuard[dict]:
+    """Type guard to check if obj is a GeoJSON geometry dict."""
+    return isinstance(obj, dict)
 
 
 @dataclass

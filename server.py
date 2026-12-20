@@ -11,7 +11,9 @@ from dotenv import load_dotenv
 from fastmcp import FastMCP
 from fastmcp.server.auth import OAuthProxy
 from fastmcp.server.auth.providers.jwt import JWTVerifier
+from fastmcp.utilities.types import Image
 from mcp.server.auth.routes import build_resource_metadata_url
+from mcp.types import Icon
 from pydantic import AnyHttpUrl
 from starlette.middleware import Middleware as ASGIMiddleware
 from starlette.responses import JSONResponse
@@ -41,6 +43,33 @@ URS_JWKS_PATH = os.environ.get("URS_JWKS_PATH", "/.well-known/edl_sit_jwks.json"
 CMR_HOST = os.environ.get("CMR_HOST", "http://localhost:5001")
 MCP_PATH = "/mcp/v1"
 
+# Loopback patterns always allowed (Claude Desktop/Code, local MCP CLIs).
+_LOOPBACK_REDIRECT_URIS = ["http://localhost:*", "http://127.0.0.1:*"]
+
+# IDE clients we don't use these right now because we don't have a hosted MCP client, but we may in the future. These are the redirect URIs for the hosted MCP clients that we know of.
+# VSCode MCP extension
+# "cursor://*",
+# "vscode://*"
+_DEFAULT_HTTPS_REDIRECT_URIS = [
+    # Claude (hosted surfaces) – allowlist both; claude.com is the planned migration target
+    "https://claude.ai/api/mcp/auth_callback",
+    "https://claude.com/api/mcp/auth_callback",
+    # Gemini
+    "https://gemini.google.com/customize/connectors",
+    # Chatgpt
+    "https://chatgpt.com/connector_platform_oauth_redirect",
+    "https://cursor.com/oauth/authorize",
+]
+
+# Hosted HTTPS MCP clients: comma-separated patterns, "*" wildcard allowed.
+# Example: EXTRA_ALLOWED_HTTPS_REDIRECT_URIS="https://claude.ai/api/mcp/auth_callback"
+_extra_https = os.environ.get("EXTRA_ALLOWED_HTTPS_REDIRECT_URIS", "").strip()
+_EXTRA_HTTPS_REDIRECT_URIS = [u.strip() for u in _extra_https.split(",") if u.strip()]
+
+ALLOWED_CLIENT_REDIRECT_URIS = (
+    _LOOPBACK_REDIRECT_URIS + _DEFAULT_HTTPS_REDIRECT_URIS + _EXTRA_HTTPS_REDIRECT_URIS
+)
+
 # Get server version from installed package metadata
 try:
     server_version = importlib.metadata.version(PACKAGE_NAME)
@@ -67,17 +96,28 @@ auth = OAuthProxy(
     # Your FastMCP server's public URL
     base_url=CMR_HOST + MCP_PATH,
     resource_base_url=CMR_HOST,
-    # EDL handles the consent
-    require_authorization_consent="external",
-    # Do not forward the resource to the upstream provider
+    require_authorization_consent=True,
+    allowed_client_redirect_uris=ALLOWED_CLIENT_REDIRECT_URIS,
+    # Do not forward the resource to the upstream provider EDL does not support RFC 6749 at this time
+    # https://urs.earthdata.nasa.gov/documentation/for_users/oauth2
     forward_resource=False,
 )
 
+logo = Image(path=os.path.join(os.path.dirname(__file__), "assets", "app-logo.png"))
+
 # Initialize FastMCP server
 mcp = FastMCP(
-    PACKAGE_NAME,
+    name=PACKAGE_NAME,
     instructions=MCP_SERVER_INSTRUCTIONS,
+    website_url="https://nasa.github.io/earthdata-mcp/",
     version=server_version,
+    icons=[
+        Icon(
+            src=logo.to_data_uri(),
+            mimeType="image/png",
+            sizes=["50x40"],
+        )
+    ],
 )
 cors = get_cors_middleware()
 
