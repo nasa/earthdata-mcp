@@ -1,7 +1,7 @@
 """Keep UMM-G instantaneous acquisition times in granule search results."""
 
 from copy import deepcopy
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import responses
@@ -29,6 +29,14 @@ def test_single_datetime_sets_both_temporal_bounds(value, expected):
     assert normalized["time_end"] == expected
     assert normalized["granule_ur"] == "snapshot"
     assert umm == original
+
+
+def test_single_datetime_preserves_source_offset():
+    """Datetime equality alone would also accept the equivalent UTC instant."""
+    umm = {"TemporalExtent": {"SingleDateTime": "2026-09-01T14:30:00+02:00"}}
+    start, end = extract_granule_temporal_extent(umm)
+    assert start.utcoffset() == timedelta(hours=2)
+    assert end.utcoffset() == timedelta(hours=2)
 
 
 @pytest.mark.parametrize("value", ["", "not-a-date", None, 42, [], {}])
