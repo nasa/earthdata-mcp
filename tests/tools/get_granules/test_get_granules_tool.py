@@ -6,9 +6,8 @@ from unittest.mock import patch
 import pytest
 from fastmcp.exceptions import ToolError
 
+from tests.utils.cmr.test_search_tools import BAD_GEOJSON, INVALID_GEOJSON, TEST_GEOJSON
 from util.cmr.client import CMRError, CMRSearchResponse
-
-from tests.utils.cmr.test_search_tools import TEST_GEOJSON, INVALID_GEOJSON, BAD_GEOJSON
 
 
 def _load_tool():
@@ -99,7 +98,7 @@ def test_get_granules_uses_post_for_spatial_search(monkeypatch):
     )
     assert captured_wkt["method"] == "POST"
     assert captured_wkt["files"] is not None
-    
+
     output_geojson = tool.get_granules(
         collection_concept_id="C123-PROV",
         spatial_geometry=TEST_GEOJSON,
@@ -213,7 +212,7 @@ def test_get_granules_returns_error_on_malformed_geojson():
                 collection_concept_id="C123-PROV",
                 spatial_geometry=f"{BAD_GEOJSON}",
             )
-    
+
     assert "Invalid WKT geometry" in str(exc_info.value)
 
 
@@ -234,7 +233,7 @@ def test_get_granules_returns_error_on_invalid_geojson():
                 collection_concept_id="C123-PROV",
                 spatial_geometry=f"{INVALID_GEOJSON}",
             )
-    
+
     assert "Invalid WKT geometry" in str(exc_info.value)
 
 
@@ -669,7 +668,7 @@ def test_get_granules_geojson_error():
 
     with pytest.raises(ToolError) as exc_info:
             get_granules(collection_concept_id="C1-PROV", spatial_geometry=f"{BAD_GEOJSON}")
-    
+
     assert "Invalid WKT geometry" in str(exc_info.value)
 
 

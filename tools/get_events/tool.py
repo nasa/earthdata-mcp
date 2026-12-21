@@ -1,30 +1,30 @@
 """Query EONET for natural events."""
 
 import base64
-from copy import deepcopy
 import json
 import logging
+from copy import deepcopy
 from pathlib import Path
 
 from fastmcp.exceptions import ToolError
 from fastmcp.tools.base import ToolResult
-from mcp.types import TextContent
 from langfuse import observe
+from mcp.types import TextContent
 from prefab_ui import PrefabApp
 
 from models.tools.get_events import (
-    Source,
-    Category,
-    Status,
-    Limit,
-    Days,
-    Start,
-    End,
-    MagId,
-    MagMin,
-    MagMax,
     Bbox,
+    Category,
+    Days,
+    End,
     GetEventsInput,
+    Limit,
+    MagId,
+    MagMax,
+    MagMin,
+    Source,
+    Start,
+    Status,
 )
 from util.eonet.client import EONETError, events
 from util.langfuse import trace_update
@@ -152,8 +152,8 @@ def get_events(  # pylint: disable=too-many-arguments
     """Send a request to the EONET API to retrieve event data based on specified parameters.
 
     This tool receives the parameters for a request to the events/geojson endpoint of the EONET API.
-    It sends a request to the endpoint with the given parameters and returns GeoJSON results wrapped 
-    with a status and any error messages. It also builds a map view of an event to visualize it's 
+    It sends a request to the endpoint with the given parameters and returns GeoJSON results wrapped
+    with a status and any error messages. It also builds a map view of an event to visualize it's
     location and/or path.
     """
     trace_update(

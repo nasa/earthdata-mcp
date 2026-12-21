@@ -91,7 +91,7 @@ def get_collections(  # pylint: disable=too-many-arguments,too-many-locals
     if temporal_end_date:
         metadata["temporal_end_date"] = temporal_end_date
     if spatial_geometry:
-        spatial_str = json.dumps(spatial_geometry) if type(spatial_geometry) == SpatialGeoJSONGeometryParam else spatial_geometry
+        spatial_str = json.dumps(spatial_geometry) if spatial_geometry is SpatialGeoJSONGeometryParam else spatial_geometry
         metadata["spatial_geometry"] = (
             spatial_str[:200] + "..."
             if len(spatial_str) > 200

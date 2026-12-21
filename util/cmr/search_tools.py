@@ -5,12 +5,13 @@ import logging
 from datetime import datetime
 from io import BytesIO
 from typing import Any
-from geojson import loads, dumps, GeoJSON, FeatureCollection
 
+from geojson import FeatureCollection, GeoJSON, dumps, loads
 from shapely import make_valid, orient_polygons
 from shapely import wkt as shapely_wkt
 from shapely.errors import GEOSException
 from shapely.geometry import mapping
+
 from util.cmr.client import search_cmr
 from util.temporal import extract_temporal_extent, parse_iso_datetime
 

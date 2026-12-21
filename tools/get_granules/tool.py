@@ -12,6 +12,7 @@ from models.pagination import (
     LimitParam,
 )
 from models.tools.cmr_search import SearchStatus
+from models.tools.get_events import SpatialGeoJSONGeometryParam
 from models.tools.get_granules import (
     CloudCoverMaxParam,
     CloudCoverMinParam,
@@ -24,7 +25,6 @@ from models.tools.get_granules import (
     TemporalEndDateParam,
     TemporalStartDateParam,
 )
-from models.tools.get_events import SpatialGeoJSONGeometryParam
 from util.cmr.client import CMRError, search_cmr
 from util.cmr.search_tools import (
     build_spatial_files,
@@ -84,7 +84,7 @@ def get_granules(  # pylint: disable=too-many-arguments,too-many-locals
     if temporal_end_date:
         metadata["temporal_end_date"] = temporal_end_date
     if spatial_geometry:
-        spatial_str = json.dumps(spatial_geometry) if type(spatial_geometry) == SpatialGeoJSONGeometryParam else spatial_geometry
+        spatial_str = json.dumps(spatial_geometry) if spatial_geometry is SpatialGeoJSONGeometryParam else spatial_geometry
         metadata["spatial_geometry"] = (
             spatial_str[:200] + "..."
             if len(spatial_str) > 200

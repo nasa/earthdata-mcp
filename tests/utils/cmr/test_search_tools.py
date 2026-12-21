@@ -1,14 +1,11 @@
 """Tests for util.cmr.search_tools."""
-import json
 import logging
-
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
 from shapely.geometry import LineString, MultiPoint, Point, Polygon
 
-from util.cmr.search_tools import logger as search_logger
 from util.cmr.search_tools import (
     _coerce_temporal_input,
     _count_geometry_points,
@@ -35,6 +32,7 @@ from util.cmr.search_tools import (
     normalize_tool_item,
     normalize_variable_item,
 )
+from util.cmr.search_tools import logger as search_logger
 
 TEST_GEOJSON = {
     "type": "FeatureCollection",
@@ -691,12 +689,12 @@ def test_raises_error_for_malformed_geojson():
     """Make sure raises error if GeoJSON is malformed."""
     with pytest.raises(ValueError) as exc_info:
         build_spatial_files(BAD_GEOJSON)
-    
+
     assert "Attempted to process malformed GeoJSON" in str(exc_info.value)
 
     with pytest.raises(ValueError) as exc_info:
-            build_spatial_files(f"{BAD_GEOJSON}")
-        
+        build_spatial_files(f"{BAD_GEOJSON}")
+
     assert "Invalid WKT geometry" in str(exc_info.value)
 
 
@@ -704,18 +702,18 @@ def test_raises_error_for_invalid_geojson():
     """Make sure raises error if GeoJSON cannot be validated."""
     with pytest.raises(ValueError) as exc_info:
         build_spatial_files(INVALID_GEOJSON)
-    
+
     assert "Attempted to process malformed GeoJSON" in str(exc_info.value)
 
     with pytest.raises(ValueError) as exc_info:
-            build_spatial_files(f"{INVALID_GEOJSON}")
-        
+        build_spatial_files(f"{INVALID_GEOJSON}")
+
     assert "Invalid WKT geometry" in str(exc_info.value)
 
 
 def test_logs_switch_to_wkt_on_bad_geojson():
     """
-    Strings that are invalid GeoJSON and invalid JSON strings should trigger alert that 
+    Strings that are invalid GeoJSON and invalid JSON strings should trigger alert that
     spatial info will be processed as WKT instead.
     """
     with patch.object(search_logger, "debug") as mock_logger:

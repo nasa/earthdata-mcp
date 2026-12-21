@@ -1,6 +1,5 @@
 """Tests for the get_collections MCP tool."""
 
-import json
 
 import importlib
 from unittest.mock import patch
@@ -8,9 +7,8 @@ from unittest.mock import patch
 import pytest
 from fastmcp.exceptions import ToolError
 
+from tests.utils.cmr.test_search_tools import BAD_GEOJSON, INVALID_GEOJSON, TEST_GEOJSON
 from util.cmr.client import CMRError, CMRSearchResponse
-
-from tests.utils.cmr.test_search_tools import TEST_GEOJSON, INVALID_GEOJSON, BAD_GEOJSON
 
 
 def _load_tool():
@@ -280,7 +278,7 @@ def test_get_collections_returns_error_on_malformed_spatial_geojson():
 
     with pytest.raises(ToolError) as exc_info_geojson_str:
         tool.get_collections(keyword="modis", spatial_geometry=f"{BAD_GEOJSON}")
-    
+
     assert "Invalid WKT geometry" in str(exc_info_geojson_str.value)
 
 
@@ -295,7 +293,7 @@ def test_get_collections_returns_error_on_failed_geojson_validation():
 
     with pytest.raises(ToolError) as exc_info_geojson_str:
         tool.get_collections(keyword="modis", spatial_geometry=f"{INVALID_GEOJSON}")
-    
+
     assert "Invalid WKT geometry" in str(exc_info_geojson_str.value)
 
 
@@ -696,7 +694,7 @@ def test_get_collections_geojson_error():
 
     with pytest.raises(ToolError) as exc_info_geojson_str:
         get_collections(spatial_geometry=f"{BAD_GEOJSON}")
-    
+
     assert "Invalid WKT geometry" in str(exc_info_geojson_str.value)
 
 
