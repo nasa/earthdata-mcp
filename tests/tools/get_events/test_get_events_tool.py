@@ -3,7 +3,7 @@
 import importlib
 import types
 from collections.abc import Generator
-from unittest.mock import MagicMock, patch, ANY
+from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 from fastmcp.exceptions import ToolError
