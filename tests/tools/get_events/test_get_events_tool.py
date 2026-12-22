@@ -3,7 +3,7 @@
 import importlib
 import types
 from collections.abc import Generator
-from unittest.mock import ANY, MagicMock, patch
+from unittest.mock import MagicMock, patch, ANY
 
 import pytest
 from fastmcp.exceptions import ToolError
@@ -139,8 +139,8 @@ def test_get_events_returns_multiple_events(
     tool.get_events(**TEST_PARAMS)
 
     assert mock_events_endpoint.called
-    mock_geojson_layer.assert_any_call(ANY, ANY, "EONET-123", False)
-    mock_geojson_layer.assert_any_call(ANY, ANY, "EONET-456", False)
+    mock_geojson_layer.assert_any_call(ANY, ANY, "EONET-123", False, name="EONET-123-layer")
+    mock_geojson_layer.assert_any_call(ANY, ANY, "EONET-456", False, name="EONET-456-layer")
 
     _reset_test_params()
 
@@ -370,12 +370,12 @@ def test_get_events_aggregates_points_into_linestring(
             {
                 "type": "Feature",
                 "geometry": {"type": "Point", "coordinates": [0.0, 0.0]},
-                "properties": {"id": "EONET-STORM-1", "title": "Severe Storm"}
+                "properties": {"id": "EONET-789", "title": "Severe Storm"}
             },
             {
                 "type": "Feature",
                 "geometry": {"type": "Point", "coordinates": [1.0, 1.0]},
-                "properties": {"id": "EONET-STORM-1", "title": "Severe Storm"}
+                "properties": {"id": "EONET-789", "title": "Severe Storm"}
             }
         ]
     }
@@ -390,7 +390,8 @@ def test_get_events_aggregates_points_into_linestring(
     args, kwargs = mock_geojson_layer.call_args     # pylint: disable=unused-variable
     assert args[0]["geometry"]["type"] == "LineString"
     assert "data:image/svg+xml;base64," in args[1]
-    assert args[2] == "EONET-STORM-1"
+    assert args[2] == "EONET-789"
     assert args[3]
+    assert kwargs["name"] == "EONET-789-layer"
 
     _reset_test_params()

@@ -52,7 +52,8 @@ def _get_icon_from_cat(category):
       "tempExtremes": "icon-wildfires.svg",
       "volcanoes": "icon-volcanoes.svg",
       "waterColor": "icon-water-color.svg",
-      "wildfires": "icon-wildfires.svg"
+      "wildfires": "icon-wildfires.svg",
+      "default": "icon-default.svg"
     }
 
     icon_path = (
@@ -78,6 +79,8 @@ def _build_response(results: dict, category: str) -> dict:
                     structured_content={},
                 )
 
+            icon = category if category else "default"
+
             # Create the layers
             feature_layers = []             # Map layers
             features = results["features"]
@@ -93,9 +96,10 @@ def _build_response(results: dict, category: str) -> dict:
                     else:
                         feature_layers.append(geojson_layer(                            # Polygons should be added as is
                             features[counter],
-                            _get_icon_from_cat(category),
+                            _get_icon_from_cat(icon),
                             features[counter]["properties"]["id"],
-                            False
+                            False,
+                            name=f"{features[index]["properties"]["id"]}-layer"
                         ))
                     counter = counter + 1
 
@@ -105,16 +109,18 @@ def _build_response(results: dict, category: str) -> dict:
                     linestring_coords = [_get_coords(f) for f in linestring_list]       # Extract each LineString position to create a list of coordinates
                     linestring_feature["geometry"]["coordinates"] = linestring_coords   # Set the feature's coordinates to the new coordinate list
                     feature_layers.append(geojson_layer(linestring_feature,             # Pass the LineString feature to layer func instead of separate positions
-                        _get_icon_from_cat(category),
+                        _get_icon_from_cat(icon),
                         linestring_feature["properties"]["id"],
-                        True
+                        True,
+                        name=f"{features[index]["properties"]["id"]}-layer"
                     ))
                 elif len(linestring_list) == 1:
                     feature_layers.append(geojson_layer(    # Current feature is just a Point, so create a layer for that Point
                         linestring_list[0],
-                        _get_icon_from_cat(category),
+                        _get_icon_from_cat(icon),
                         linestring_list[0]["properties"]["id"],
-                        False
+                        False,
+                        name=f"{features[index]["properties"]["id"]}-layer"
                     ))
                 index = counter     # Advance index past all of the features that have been converted to a LineString
 
