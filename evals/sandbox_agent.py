@@ -112,7 +112,11 @@ class _MockToolsCallTransport(httpx.BaseTransport):
             k: v for k, v in request.headers.items() if k.lower() not in ("host", "content-length")
         }
         live_request = httpx.Request(
-            request.method, self._live_url, headers=headers, content=request.content
+            request.method,
+            self._live_url,
+            headers=headers,
+            content=request.content,
+            extensions=request.extensions,
         )
         response = self._live.handle_request(live_request)
         response.read()
