@@ -5,8 +5,8 @@ Verifies all functionality added in CMRNLP-103: pagination (limit/cursor/next_cu
 field filtering, new search parameters, and new response fields across all 7 tools.
 
 Usage:
-    uv run python scripts/integration_test.py
-    uv run python scripts/integration_test.py --url http://your-server:port/mcp/v1
+    uv run python -m scripts.integration_test
+    uv run python -m scripts.integration_test --url http://your-server:port/mcp/v1
 """
 
 # pylint: disable=missing-docstring
@@ -22,6 +22,8 @@ from typing import Any
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
+
+from util.text_format import BOLD, DIM, GREEN, RED, RESET, YELLOW
 
 # ── Default configuration ──────────────────────────────────────────────────────
 
@@ -947,14 +949,6 @@ async def suite_get_variables(session: ClientSession) -> Suite:
 
 
 # ── Output ─────────────────────────────────────────────────────────────────────
-
-BOLD = "\033[1m"
-GREEN = "\033[32m"
-RED = "\033[31m"
-YELLOW = "\033[33m"
-DIM = "\033[2m"
-RESET = "\033[0m"
-
 WIDTH = 72
 
 

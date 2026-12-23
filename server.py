@@ -23,6 +23,7 @@ from loader import load_tools_from_directory
 from middleware import get_cors_middleware
 from prompts.instructions import MCP_SERVER_INSTRUCTIONS
 from util.stepup import StepUpAuth
+from util.text_format import BOLD, RED, RESET
 
 load_dotenv()
 
@@ -42,6 +43,18 @@ URS_CLIENT_SECRET = os.environ.get("URS_CLIENT_SECRET", "fake_client_secret")
 URS_JWKS_PATH = os.environ.get("URS_JWKS_PATH", "/.well-known/edl_sit_jwks.json")
 CMR_HOST = os.environ.get("CMR_HOST", "http://localhost:5001")
 MCP_PATH = "/mcp/v1"
+
+
+def warn_if_urs_credentials_missing():
+    """Warn if URS credentials are empty (Terraform default) or fake (local default)."""
+    if any(not s or "fake_client_" in s for s in [URS_CLIENT_ID, URS_CLIENT_SECRET]):
+        logger.warning(
+            f"{RED}{BOLD}‼️ URS credentials are not set, authorization for Harmony tools will not work!{RESET}"
+        )
+
+
+# Running at import time fires for both `uvicorn server:app` and `main()`.
+warn_if_urs_credentials_missing()
 
 # Loopback patterns always allowed (Claude Desktop/Code, local MCP CLIs).
 _LOOPBACK_REDIRECT_URIS = ["http://localhost:*", "http://127.0.0.1:*"]

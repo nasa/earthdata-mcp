@@ -6,6 +6,7 @@ __pycache__/
 
 # Secrets
 .env
+*.env
 
 # User-specific files
 tmp/
