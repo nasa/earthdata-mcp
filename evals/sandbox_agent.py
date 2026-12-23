@@ -55,13 +55,12 @@ def _read_mcp_response(response: httpx.Response) -> dict:
     return response.json()
 
 
-DEFAULT_LIVE_MCP_URL = "http://127.0.0.1:5001/mcp/v1"
 MOCK_MCP_URL = "mock://earthdata-mcp"
 MOCK_RESPONSES_KEY = "mock_tool_responses"
 
 
 def _live_mcp_url() -> str:
-    return os.getenv("MCP_SERVER_URL", DEFAULT_LIVE_MCP_URL)
+    return os.getenv("MCP_SERVER_URL", "http://127.0.0.1:5001/mcp/v1")
 
 
 def _resolve_mcp_target(metadata: dict[str, Any] | None) -> tuple[str, str]:
