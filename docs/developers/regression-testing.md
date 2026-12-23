@@ -112,5 +112,5 @@ After a run, results are available in three places in the Langfuse UI:
 
 1. Add an entry to `evals/mcp_regression_dataset.json` with a unique `id`.
 2. Set `metadata` fields for whichever evaluators should run (omit fields you don't need — evaluators skip when their required metadata key is absent).
-3. Run `uv run python evals/regression_test.py publish` to push to Langfuse.
-4. Run `uv run python evals/regression_test.py run` to verify scores.
+3. Run `uv run python -m evals.regression_test publish` to push to Langfuse.
+4. Run `uv run python -m evals.regression_test run` to verify scores.

@@ -13,6 +13,7 @@ from langfuse import get_client
 
 from evals.evaluators import ALL_EVALUATORS, DEFAULT_MODEL_ID
 from evals.sandbox_agent import MOCK_RESPONSES_KEY, _bedrock_agent_task, _resolve_mcp_target
+from util.text_format import BOLD, RED, RESET
 
 load_dotenv()
 
@@ -57,11 +58,6 @@ NON_GATING_EVALUATORS = frozenset(
         "mcp_eval_tool_call_max_counts",
     }
 )
-
-# Text formatting
-BOLD = "\033[1m"
-RED = "\033[31m"
-RESET = "\033[0m"
 
 
 def my_mcp_agent_task(*, item, **kwargs):

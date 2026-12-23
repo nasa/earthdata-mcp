@@ -296,7 +296,7 @@
     {
       "id": "submit-3-shape",
       "input": {
-        "question": "Subset the G4204348194-POCLOUD granule of the C1996881146-POCLOUD collection using the geojson file at 'evals/New Orleans to Tampa.geojson'."
+        "question": "Subset the G4204348194-POCLOUD granule of the C1996881146-POCLOUD collection using the geojson file at 'evals/New_Orleans_to_Tampa.geojson'."
       },
       "metadata": {
         "expected_tool_call": "submit_transformation_job",
@@ -305,7 +305,7 @@
           "granule_ids": [
             "G4204348194-POCLOUD"
           ],
-          "shape": "evals/New Orleans to Tampa.geojson"
+          "shape": "evals/New_Orleans_to_Tampa.geojson"
         },
         "mock_tool_responses": {
           "submit_transformation_job": {

@@ -23,6 +23,7 @@ from loader import load_tools_from_directory
 from middleware import get_cors_middleware
 from prompts.instructions import MCP_SERVER_INSTRUCTIONS
 from util.stepup import StepUpAuth
+from util.text_format import BOLD, RED, RESET
 
 load_dotenv()
 
@@ -69,11 +70,6 @@ _EXTRA_HTTPS_REDIRECT_URIS = [u.strip() for u in _extra_https.split(",") if u.st
 ALLOWED_CLIENT_REDIRECT_URIS = (
     _LOOPBACK_REDIRECT_URIS + _DEFAULT_HTTPS_REDIRECT_URIS + _EXTRA_HTTPS_REDIRECT_URIS
 )
-
-# Text formatting
-BOLD = "\033[1m"
-RED = "\033[31m"
-RESET = "\033[0m"
 
 # Get server version from installed package metadata
 try:
