@@ -120,16 +120,16 @@ The regression suite runs a golden dataset through a live Bedrock agentic loop a
 
 ```bash
 # Push the golden dataset to Langfuse (run once, or after editing mcp_regression_dataset.json)
-uv run python evals/regression_test.py publish
+uv run python -m evals.regression_test publish
 
 # Run experiments against the live dataset and print scores
-uv run python evals/regression_test.py run
+uv run python -m evals.regression_test run
 
 # Publish then run in one shot
-uv run python evals/regression_test.py publish-and-run
+uv run python -m evals.regression_test publish-and-run
 
 # Limit any command to one dataset (default: all)
-uv run python evals/regression_test.py run --dataset mocked
+uv run python -m evals.regression_test run --dataset mocked
 ```
 
 There are two datasets, each run as its own Langfuse experiment; the command exits nonzero if either has a gating failure:

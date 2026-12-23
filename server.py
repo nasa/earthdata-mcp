@@ -206,7 +206,8 @@ def main():
     - http: Run as HTTP server with Streamable HTTP transport (default)
     """
 
-    if any("fake_client_" in s for s in [URS_CLIENT_ID, URS_CLIENT_SECRET]):
+    # Warn if empty strings (Terraform default) or fake_client_ (local default) in URS env. vars.
+    if any(not s or "fake_client_" in s for s in [URS_CLIENT_ID, URS_CLIENT_SECRET]):
         logger.warning(f"{RED}{BOLD}‼️ URS credentials are not set, authorization for Harmony tools will not work!{RESET}")
 
     mode = sys.argv[1] if len(sys.argv) > 1 else "http"
