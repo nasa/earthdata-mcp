@@ -205,6 +205,7 @@ def _summarize_experiment(
                         {"name": e.name, "value": e.value, "comment": e.comment} for e in failed
                     ],
                     "missing_evaluators": missing,
+                    "task_did_not_complete": False,
                 }
             )
 
@@ -245,11 +246,10 @@ def run_experiment(
     if failures:
         print(f"\n{RED}{BOLD}‼️ Regression failures detected:{RESET}")
         for failure in failures:
-            print(
-                f"  {BOLD}{failure['item_id']}{RESET}: "
-                f"{json.dumps(failure['failed_evaluators'], indent = 4)}"
-            )
-            if failure.get("task_did_not_complete"):
+            print(f"  {BOLD}{failure['item_id']}{RESET}")
+            if failure["failed_evaluators"]:
+                print(json.dumps(failure["failed_evaluators"], indent=4))
+            if failure["task_did_not_complete"]:
                 print(f"    {RED}Task raised or was dropped; item has no result.{RESET}")
             if failure["missing_evaluators"]:
                 print(
