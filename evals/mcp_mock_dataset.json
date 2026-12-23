@@ -340,7 +340,7 @@
           "height": 300
         },
         "mock_tool_responses": {
-          "control_transformation_job": {
+          "submit_transformation_job": {
             "job_id": "abcdefgh-1234-5678-abcd-dddddddddddd",
             "status": "running",
             "message": "The job is being processed",

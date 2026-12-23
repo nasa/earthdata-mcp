@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -146,7 +147,23 @@ def publish_dataset(
     return dataset
 
 
-def _summarize_experiment(result: Any) -> tuple[bool, list[dict[str, Any]]]:
+# Gating score name -> predicate over item metadata, mirroring the conditions under
+# which each evaluator in evaluators.py emits a score (it returns None otherwise).
+# Langfuse swallows evaluator exceptions and drops the score, so a missing score
+# for an applicable evaluator must be treated as a failure, not a pass.
+# mcp_eval_no_hallucinated_args is omitted: it can also legitimately skip based on
+# runtime data (the tool's inputSchema), which isn't knowable from metadata.
+EXPECTED_SCORE_APPLIES: dict[str, Callable[[dict[str, Any]], bool]] = {
+    "mcp_eval_tool_coverage": lambda m: bool(m.get("expected_tool_call")),
+    "mcp_eval_argument_quality": lambda m: bool(m.get("expected_tool_arguments")),
+    "mcp_eval_tool_sequence": lambda m: bool(m.get("expected_tool_sequence")),
+    "mcp_eval_abstention": lambda m: bool(m.get("expected_no_tool_calls")),
+}
+
+
+def _summarize_experiment(
+    result: Any, expected_item_ids: set[str] | None = None
+) -> tuple[bool, list[dict[str, Any]]]:
     """Walk per-item evaluation scores and decide overall pass/fail.
 
     Returns (all_passed, failures), where `failures` lists, per failing
@@ -154,17 +171,40 @@ def _summarize_experiment(result: Any) -> tuple[bool, list[dict[str, Any]]]:
     """
     failures: list[dict[str, Any]] = []
 
+    # Langfuse logs task exceptions and silently omits the item from item_results,
+    # so require every submitted item to be present before trusting surviving scores.
+    if expected_item_ids is not None:
+        completed = {r.item.id for r in result.item_results}
+        for item_id in sorted(expected_item_ids - completed):
+            failures.append(
+                {
+                    "item_id": item_id,
+                    "failed_evaluators": [],
+                    "missing_evaluators": [],
+                    "task_did_not_complete": True,
+                }
+            )
+
     for item_result in result.item_results:
         gating_evals = [e for e in item_result.evaluations if e.name not in NON_GATING_EVALUATORS]
-        failed = [e for e in gating_evals if e.value < 1.0]
+        failed = [e for e in gating_evals if e.value is None or e.value < 1.0]
 
-        if failed:
+        metadata = getattr(item_result.item, "metadata", None) or {}
+        present = {e.name for e in gating_evals}
+        missing = sorted(
+            name
+            for name, applies in EXPECTED_SCORE_APPLIES.items()
+            if applies(metadata) and name not in present
+        )
+
+        if failed or missing:
             failures.append(
                 {
                     "item_id": item_result.item.id,
                     "failed_evaluators": [
                         {"name": e.name, "value": e.value, "comment": e.comment} for e in failed
                     ],
+                    "missing_evaluators": missing,
                 }
             )
 
@@ -201,7 +241,7 @@ def run_experiment(
         return result, passed
 
     # Print failed gating evaluators by dataset item
-    passed, failures = _summarize_experiment(result)
+    passed, failures = _summarize_experiment(result, {item.id for item in dataset.items})
     if failures:
         print(f"\n{RED}{BOLD}‼️ Regression failures detected:{RESET}")
         for failure in failures:
@@ -209,6 +249,13 @@ def run_experiment(
                 f"  {BOLD}{failure['item_id']}{RESET}: "
                 f"{json.dumps(failure['failed_evaluators'], indent = 4)}"
             )
+            if failure.get("task_did_not_complete"):
+                print(f"    {RED}Task raised or was dropped; item has no result.{RESET}")
+            if failure["missing_evaluators"]:
+                print(
+                    f"    {RED}Evaluators produced no score (crashed?): "
+                    f"{', '.join(failure['missing_evaluators'])}{RESET}"
+                )
 
     return result, passed
 
