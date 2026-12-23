@@ -22,6 +22,7 @@ DEFAULT_DATASET_FILE = Path(__file__).with_name("mcp_regression_dataset.json")
 DEFAULT_EXPERIMENT_NAME = "MCP Pre-Deploy Core Regression Suite"
 REQUIRED_LANGFUSE_ENV = ("LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
 
+
 @dataclass(frozen=True)
 class DatasetSpec:
     """One dataset/experiment pair. Mocked specs answer `tools/call` from item metadata."""
@@ -95,9 +96,7 @@ def _load_dataset_definition(path: Path) -> dict[str, Any]:
 def _require_langfuse_env() -> None:
     missing = [name for name in REQUIRED_LANGFUSE_ENV if not os.getenv(name)]
     if missing:
-        raise SystemExit(
-            f"Missing required Langfuse environment variables: {', '.join(missing)}"
-        )
+        raise SystemExit(f"Missing required Langfuse environment variables: {', '.join(missing)}")
 
 
 def publish_dataset(
@@ -234,7 +233,9 @@ def run_experiment(
     if result_string == "No experiment results to display.":
         result = {"Error": "No tests were able to run"}
         passed = False
-        print(f"\n{RED}{BOLD}‼️ No tests were able to run! Check logs for errors and environment for correct AWS credentials.{RESET}")
+        print(
+            f"\n{RED}{BOLD}‼️ No tests were able to run! Check logs for errors and environment for correct AWS credentials.{RESET}"
+        )
         return result, passed
 
     # Print failed gating evaluators by dataset item

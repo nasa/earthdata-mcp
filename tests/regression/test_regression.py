@@ -13,6 +13,7 @@ from evals.regression_test import (
     run_experiment,
 )
 
+
 # ---------------------------------------------------------------------------
 # Unit tests of the regression testing harness
 # ---------------------------------------------------------------------------
@@ -201,6 +202,7 @@ def test_run_experiment_fails_when_no_experiment_results(monkeypatch, capsys):
     assert passed is False
     assert result == {"Error": "No tests were able to run"}
     assert "No tests were able to run" in capsys.readouterr().out
+
 
 # ---------------------------------------------------------------------------
 # Optionally, run the regression test harness
