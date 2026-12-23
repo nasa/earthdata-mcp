@@ -44,6 +44,18 @@ URS_JWKS_PATH = os.environ.get("URS_JWKS_PATH", "/.well-known/edl_sit_jwks.json"
 CMR_HOST = os.environ.get("CMR_HOST", "http://localhost:5001")
 MCP_PATH = "/mcp/v1"
 
+
+def warn_if_urs_credentials_missing():
+    """Warn if URS credentials are empty (Terraform default) or fake (local default)."""
+    if any(not s or "fake_client_" in s for s in [URS_CLIENT_ID, URS_CLIENT_SECRET]):
+        logger.warning(
+            f"{RED}{BOLD}‼️ URS credentials are not set, authorization for Harmony tools will not work!{RESET}"
+        )
+
+
+# Running at import time fires for both `uvicorn server:app` and `main()`.
+warn_if_urs_credentials_missing()
+
 # Loopback patterns always allowed (Claude Desktop/Code, local MCP CLIs).
 _LOOPBACK_REDIRECT_URIS = ["http://localhost:*", "http://127.0.0.1:*"]
 
@@ -205,10 +217,6 @@ def main():
     - stdio: Run as standard I/O process (useful for subprocess communication)
     - http: Run as HTTP server with Streamable HTTP transport (default)
     """
-
-    # Warn if empty strings (Terraform default) or fake_client_ (local default) in URS env. vars.
-    if any(not s or "fake_client_" in s for s in [URS_CLIENT_ID, URS_CLIENT_SECRET]):
-        logger.warning(f"{RED}{BOLD}‼️ URS credentials are not set, authorization for Harmony tools will not work!{RESET}")
 
     mode = sys.argv[1] if len(sys.argv) > 1 else "http"
 
