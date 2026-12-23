@@ -14,20 +14,23 @@ CMR API responses, tool schemas, and prompt instructions change over time. Witho
 
 ## Running
 
-Prerequisites: MCP server running locally (`uv run server.py http`), `.env` file with Langfuse and AWS credentials set.
+Prerequisites: MCP server running locally (`uv run server.py http`), `.env` file with Langfuse and AWS credentials set (see the `.env.example` file). URS credentials are not required because the Harmony tools that normally require login are being mocked.
 
-```bash
-# Push the golden dataset to Langfuse (run once, or after editing the dataset file)
-uv run python -m evals.regression_test publish
+There are two datasets, each run as its own Langfuse experiment. The command exits nonzero if either has a gating failure:
 
-# Run experiments and print scores
-uv run python -m evals.regression_test run
+- **live** (`mcp_regression_dataset.json`): every call goes to the running MCP server.
+- **mocked** (`mcp_mock_dataset.json`): for tools that need authorization. `tools/list` still hits the live server, but `tools/call` is answered from each item's `metadata.mock_tool_responses`, a map of tool name to the tool's payload. Use a list of payloads to give each successive call to that tool its own response. A call to a tool with no mock (or past the end of its list) returns an error result.
 
-# Publish then run in one shot
-uv run python -m evals.regression_test publish-and-run
-```
+**Key files**
 
-**CI gate** — set `RUN_MCP_REGRESSION=1` to include the test in `pytest`:
+| File | Purpose |
+|---|---|
+| `evals/mcp_regression_dataset.json` | Golden test cases (questions + expected tool calls / sequences) |
+| `evals/mcp_mock_dataset.json` | Test cases with mocked `tools/call` responses |
+| `evals/evaluators.py` | Langfuse evaluator functions (tool coverage, argument quality, sequence, abstention, hallucination) |
+| `evals/sandbox_agent.py` | Bedrock + MCP agentic loop; results are `cache`-backed so evaluators reuse the same run |
+
+**CI gate**: set `RUN_MCP_REGRESSION=1` to include the regression experiment in `pytest`.
 
 ```bash
 RUN_MCP_REGRESSION=1 uv run pytest tests/regression/test_regression.py -v
@@ -35,29 +38,47 @@ RUN_MCP_REGRESSION=1 uv run pytest tests/regression/test_regression.py -v
 
 Without that env var the test is skipped, so normal `pytest` runs are unaffected.
 
+Alternatively, you can run the regression test steps directly:
+
+```bash
+# Push the golden dataset to Langfuse (run once, or after editing any dataset file)
+uv run python -m evals.regression_test publish
+
+# Run experiments and print scores
+uv run python -m evals.regression_test run
+
+# Publish then run in one shot
+uv run python -m evals.regression_test publish-and-run
+
+# Limit any command to one dataset (default: all)
+uv run python -m evals.regression_test run --dataset mocked
+```
+
 ---
 
 ## Architecture
 
 ```
 evals/mcp_regression_dataset.json   ← golden dataset (version-controlled)
+evals/mcp_mock_dataset.json         ← golden dataset with mocked responses (version-controlled)
         │
         ▼ publish
-   Langfuse Dataset
+   Langfuse Datasets
         │
         ▼ run_experiment
-   sandbox_agent.py                 ← Bedrock + MCP agentic loop (cache backed)
+   sandbox_agent.py                 ← Bedrock + MCP agentic loop (cache backed; mocks tools/call
+        │                              when an item has metadata.mock_tool_responses)
         │
         ▼ evaluators run against cached results
-   Langfuse Experiment Run
+   Langfuse Experiment Runs
         │
         ▼ viewable in Langfuse UI
    Datasets tab / Scores tab / Dashboard
 ```
 
-### Golden Dataset (`evals/mcp_regression_dataset.json`)
+### Golden Dataset (`evals/mcp_regression_dataset.json`, `evals/mcp_mock_dataset.json`)
 
-Each item defines a question, expected outputs, and metadata that drives the evaluators:
+Both files share the same item format. Each item defines a question, expected outputs, and metadata that drives the evaluators:
 
 | Field | Purpose |
 |---|---|
@@ -68,6 +89,7 @@ Each item defines a question, expected outputs, and metadata that drives the eva
 | `metadata.expected_tool_sequence` | Ordered list of tools for multi-turn queries |
 | `metadata.expected_no_tool_calls` | Set to `true` for off-topic / abstention cases |
 | `metadata.check_no_hallucinated_args` | Enable hallucination check against the tool's `inputSchema` |
+| `metadata.mock_tool_responses` | *(`mcp_mock_dataset.json` only)* Map of tool name to the payload returned for `tools/call`, so tools needing authorization run without credentials. Use a list of payloads to give each successive call its own response. An unmocked tool, or a call past the end of the list, returns an error result |
 
 Edit this file to add or update cases, then run `publish` to push changes to Langfuse.
 
@@ -107,6 +129,10 @@ After a run, results are available in three places in the Langfuse UI:
 - **Dashboard** — trend charts over time; useful for tracking regressions across deploys
 
 ---
+
+## Known Issues
+
+- For tool chaining (tests containing `expected_tool_sequence`), only the final tool is currently being checked for its `expected_tool_arguments`. In the future, we will check the provided arguments for every tool in the sequence.
 
 ## Adding Test Cases
 
