@@ -15,6 +15,10 @@ For a detailed breakdown of how tool inputs and outputs map to the APIs and sche
 - **`get_tools`**: Finds web portals (e.g., Giovanni, Worldview) and downloadable software (e.g., Panoply) associated with a collection, returning URLs and deep-linking templates.
 - **`get_citations`**: Discovers citation records (publications, DOIs) associated with a collection, or looks up citations directly by identifier.
 - **`get_variables`**: Discovers scientific variables and measurements associated with a collection, or looks up variables by keyword. Use this to understand specific data parameters (scale, offset, fill values) before downloading or analyzing data.
+- **`get_transformation_options`**: Looks up which Harmony operations (subsetting, reprojection, reformatting) a collection supports, including the services that implement them, supported output formats, and variables.
+- **`submit_transformation_job`**: Submits a Harmony data processing request to subset (by bounding box, shapefile, time, or variables), reformat, or reproject a collection's granules.
+- **`get_transformation_job_status`**: Gets the status, progress, and paginated result/download links for a Harmony job.
+- **`control_transformation_job`**: Cancels, pauses, or resumes a running or paused Harmony job.
 
 ### Agent Workflow Instructions
 
@@ -30,7 +34,7 @@ The repository is structured around a few core domains:
 
 - **`server.py` & `loader.py`**: The FastMCP server entry point and dynamic tool registration logic.
 - **`prompts/`**: System prompts and instructions that define the LLM's workflow and persona.
-- **`tools/`**: Self-contained MCP tools wrapping NASA CMR APIs (`get_collections`, `get_granules`, `get_keywords`, `get_services`, `get_tools`, `get_citations`, `get_variables`).
+- **`tools/`**: Self-contained MCP tools wrapping NASA CMR (`get_collections`, `get_granules`, `get_keywords`, `get_services`, `get_tools`, `get_citations`, `get_variables`) and Harmony APIs (`get_transformation_options`, `submit_transformation_job`, `get_transformation_job_status`, `control_transformation_job`).
 - **`models/`**: Pydantic models for tool input validation and standardized CMR API responses.
 - **`tests/`**: Comprehensive test suite (using `pytest`) covering server initialization, tool logic, and mocked CMR API responses.
 - **`docs/`**: Project documentation separated into `consumers/` and `developers/`.
