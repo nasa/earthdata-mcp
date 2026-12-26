@@ -24,13 +24,13 @@ uv run uvicorn server:app --port 5001
 In a separate terminal, run the test script:
 
 ```bash
-uv run python scripts/integration_test.py
+uv run python -m scripts.integration_test
 ```
 
 To run against a specific server URL:
 
 ```bash
-uv run python scripts/integration_test.py --url http://localhost:5001/mcp/v1
+uv run python -m scripts.integration_test --url http://localhost:5001/mcp/v1
 ```
 
 ## How it works

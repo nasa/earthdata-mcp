@@ -15,6 +15,10 @@ For a detailed breakdown of how tool inputs and outputs map to the APIs and sche
 - **`get_tools`**: Finds web portals (e.g., Giovanni, Worldview) and downloadable software (e.g., Panoply) associated with a collection, returning URLs and deep-linking templates.
 - **`get_citations`**: Discovers citation records (publications, DOIs) associated with a collection, or looks up citations directly by identifier.
 - **`get_variables`**: Discovers scientific variables and measurements associated with a collection, or looks up variables by keyword. Use this to understand specific data parameters (scale, offset, fill values) before downloading or analyzing data.
+- **`get_transformation_options`**: Looks up which Harmony operations (subsetting, reprojection, reformatting) a collection supports, including the services that implement them, supported output formats, and variables.
+- **`submit_transformation_job`**: Submits a Harmony data processing request to subset (by bounding box, shapefile, time, or variables), reformat, or reproject a collection's granules.
+- **`get_transformation_job_status`**: Gets the status, progress, and paginated result/download links for a Harmony job.
+- **`control_transformation_job`**: Cancels, pauses, or resumes a running or paused Harmony job.
 
 ### Agent Workflow Instructions
 
@@ -30,7 +34,7 @@ The repository is structured around a few core domains:
 
 - **`server.py` & `loader.py`**: The FastMCP server entry point and dynamic tool registration logic.
 - **`prompts/`**: System prompts and instructions that define the LLM's workflow and persona.
-- **`tools/`**: Self-contained MCP tools wrapping NASA CMR APIs (`get_collections`, `get_granules`, `get_keywords`, `get_services`, `get_tools`, `get_citations`, `get_variables`).
+- **`tools/`**: Self-contained MCP tools wrapping NASA CMR (`get_collections`, `get_granules`, `get_keywords`, `get_services`, `get_tools`, `get_citations`, `get_variables`) and Harmony APIs (`get_transformation_options`, `submit_transformation_job`, `get_transformation_job_status`, `control_transformation_job`).
 - **`models/`**: Pydantic models for tool input validation and standardized CMR API responses.
 - **`tests/`**: Comprehensive test suite (using `pytest`) covering server initialization, tool logic, and mocked CMR API responses.
 - **`docs/`**: Project documentation separated into `consumers/` and `developers/`.
@@ -114,34 +118,7 @@ uv run pytest tests/test_server.py
 
 ### Regression Testing
 
-The regression suite runs a golden dataset through a live Bedrock agentic loop and scores results in Langfuse. It requires a running MCP server, AWS credentials, and Langfuse env vars (see `.env.example`).
-
-**Commands**
-
-```bash
-# Push the golden dataset to Langfuse (run once, or after editing mcp_regression_dataset.json)
-uv run python evals/regression_test.py publish
-
-# Run experiments against the live dataset and print scores
-uv run python evals/regression_test.py run
-
-# Publish then run in one shot
-uv run python evals/regression_test.py publish-and-run
-```
-
-**Key files**
-
-| File | Purpose |
-|---|---|
-| `evals/mcp_regression_dataset.json` | Golden test cases (questions + expected tool calls / sequences) |
-| `evals/evaluators.py` | Langfuse evaluator functions (tool coverage, argument quality, sequence, abstention, hallucination) |
-| `evals/sandbox_agent.py` | Bedrock + MCP agentic loop; results are `cache`-backed so evaluators reuse the same run |
-
-**CI gate**: set `RUN_MCP_REGRESSION=1` to include the regression experiment in `pytest`.
-
-```bash
-RUN_MCP_REGRESSION=1 uv run pytest tests/regression/test_regression.py -v
-```
+The regression suite runs a golden dataset through a live Bedrock agentic loop and scores results in Langfuse. See the [regression documentation](docs/developers/regression-testing.md) for instructions.
 
 ### MCP Inspector (Interactive Testing)
 
