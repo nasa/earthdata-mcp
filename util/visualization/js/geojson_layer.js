@@ -13,7 +13,7 @@
   const fontSize = `${token("--terra-font-size-large")}`
   const fontFamily = `${token("--terra-font-family--public-sans")}`
   const fontFill = `${token("--terra-color-spacesuit-white")}`
-  const fontStroke = `${token("-terra-color-carbon-black")}`
+  const fontStroke = `${token("--terra-color-carbon-black")}`
 
   let iconStyle;
   if (featureSource.getFeatures()[0].getGeometry().getType() === "Point") {

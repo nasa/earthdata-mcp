@@ -290,10 +290,18 @@ def test_get_events_returns_no_events_message(mock_events_endpoint: MagicMock) -
     TEST_PARAMS["limit"] = 5
     TEST_PARAMS["category"] = "wildfires"
 
-    result: ToolResult = tool.get_events(**TEST_PARAMS)     # Specify ToolResult type to explicitly access returned text
+    result: ToolResult = tool.get_events(**TEST_PARAMS)         # Specify ToolResult type to explicitly access returned text
 
     assert len(result.content) == 1
-    assert result.content[0].text == "No events were found."
+    assert result.content[0].text == "No events were found."    # check `content`
+
+    components = result.structured_content["view"]
+    result_content = components["children"][0]["children"]      # Card header and content
+    card_content = result_content[1]["children"]                # Card content should contain a single H3 component
+
+    assert len(card_content) == 1
+    assert card_content[0]["type"] == "H3" and \
+        card_content[0]["content"] == "No results were found!"  # Check `structured_content`
 
     _reset_test_params()
 

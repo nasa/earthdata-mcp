@@ -11,6 +11,13 @@ from fastmcp.tools.base import ToolResult
 from langfuse import observe
 from mcp.types import TextContent
 from prefab_ui import PrefabApp
+from prefab_ui.components import H3
+from prefab_ui.components.card import (
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+)
 
 from models.tools.get_events import (
     Bbox,
@@ -69,6 +76,24 @@ def _get_icon_from_cat(category):
     return icon_url
 
 
+def _get_no_results_card() -> Card:
+    """Returns the Prefab app card that conveys no results were found."""
+    header = [CardTitle("EONET Results Map Visualization")]
+    content: list = [H3("No results were found!")]
+
+    return Card(
+        children=[
+            CardHeader(children=header),
+            CardContent(children=content, css_class="font-[family-name:var(--terra-font-family--public-sans)] \
+                                                     text-[length:var(--terra-font-size-2x-large)] \
+                                                     text-[var(--terra-color-carbon-black)] \
+                                                     items-center \
+                                                     flex \
+                                                     flex-col"),
+        ]
+    )
+
+
 def _build_response(results: dict, category: str) -> dict:
     """Builds the tool response using the fetched EONET data."""
     try:
@@ -76,7 +101,8 @@ def _build_response(results: dict, category: str) -> dict:
             if len(results["features"]) == 0:
                 return ToolResult(
                     content=[TextContent(type="text", text="No events were found.")],
-                    structured_content={},
+                    structured_content=PrefabApp(title="EONET Results Map Visualization",
+                                                 view=_get_no_results_card()),
                 )
 
             icon = category if category else "default"
