@@ -82,7 +82,7 @@ def get_keywords(  # pylint: disable=too-many-return-statements
 
             if not isinstance(offset, int) or not isinstance(cursor_limit, int) or offset < 0 or cursor_limit <= 0:
                 raise ValueError("Cursor offset must be a non-negative integer and limit must be a positive integer.")
- 
+
             page_num = offset // cursor_limit + 1
             query = cursor_query or params.query
             scheme = cursor_scheme or params.scheme
