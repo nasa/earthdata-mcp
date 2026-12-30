@@ -95,7 +95,25 @@ def _get_no_results_card() -> Card:
     )
 
 
-def _build_response(results: dict, category: str, include_map: bool = False) -> dict:
+def _get_no_map_requested_card() -> Card:
+    """Returns the Prefab app card that conveys no map was requested."""
+    header = [CardTitle("EONET Results Map Visualization")]
+    content: list = [H3("Accept the map request prompt to display event(s) here...")]
+
+    return Card(
+        children=[
+            CardHeader(children=header),
+            CardContent(children=content, css_class="font-[family-name:var(--terra-font-family--public-sans)] \
+                                                     text-[length:var(--terra-font-size-2x-large)] \
+                                                     text-[var(--terra-color-carbon-black)] \
+                                                     items-center \
+                                                     flex \
+                                                     flex-col"),
+        ]
+    )
+
+
+def _build_response(results: dict, category: str, include_map: bool = False) -> ToolResult:
     """Builds the tool response using the fetched EONET data."""
     try:
         if ("features" in results) and ("type" in results):
@@ -166,7 +184,8 @@ def _build_response(results: dict, category: str, include_map: bool = False) -> 
                 )
             return ToolResult(
                 content=[TextContent(type="text", text=json.dumps(results))],
-                structured_content=None,
+                structured_content=PrefabApp(title="EONET Results Map Visualization",
+                                             view=_get_no_map_requested_card()),
             )
         raise EONETError("Unexpected response shape: 'features' and/or 'type' keys missing.")
     except (ValueError, TypeError, EONETError) as e:

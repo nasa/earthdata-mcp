@@ -102,7 +102,7 @@ Searches for NRT natural events using the EONET (Earth Observatory Natural Event
 ### Output Fields
 | Status | MCP Response Field | Description |
 |---|---|---|
-| ✅ | `ToolResult` | Contains event results in GeoJSON format, as well as a Prefab app for visualizing the event locations/paths on a map. |
+| ✅ | `ToolResult` | Contains event results in GeoJSON format. It also optionally includes a Prefab app for visualizing event locations/paths on a map. |
 
 ---
 
