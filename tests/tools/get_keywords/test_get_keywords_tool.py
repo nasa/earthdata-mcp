@@ -290,6 +290,18 @@ def test_get_keywords_cursor_rejects_changed_params(mock_search_kms_pattern: Mag
 
     assert "query-scoped" in str(exc_info.value).lower()
 
+def test_get_keywords_cursor_rejects_negative_offset(mock_search_kms_pattern: MagicMock) -> None:
+    """When cursor is present, changing query/scheme params must raise a ToolError."""
+    tool = _load_tool()
+    mock_search_kms_pattern.return_value = [_make_concept(0)]
+
+    cursor = encode_cursor("kms", {"offset": -1, "query": "ORIGINAL", "scheme": "sciencekeywords"})
+
+    with pytest.raises(ToolError) as exc_info:
+        tool.get_keywords(query="ORIGINAL", scheme="sciencekeywords", limit=10, cursor=cursor)
+
+    assert "non-negative integer" in str(exc_info.value).lower()
+
 
 def test_get_keywords_fields_filter(mock_search_kms_pattern: MagicMock) -> None:
     """fields parameter strips unrequested keys, keeping uuid as mandatory."""
