@@ -70,7 +70,7 @@ def get_keywords(  # pylint: disable=too-many-return-statements
         try:
             cursor_value = resolve_cursor(params.cursor, "kms")
             offset = cursor_value.get("offset", 0)
-            page_num = offset // limit + 1
+            page_num = offset // limit + 1 if limit > 0 else 1
             cursor_query = cursor_value.get("query")
             cursor_scheme = cursor_value.get("scheme")
 

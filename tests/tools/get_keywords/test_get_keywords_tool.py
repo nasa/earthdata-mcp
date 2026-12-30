@@ -215,14 +215,14 @@ def test_get_keywords_pagination_second_page(mock_search_kms_pattern: MagicMock)
 def test_get_keywords_pagination_exact_multiple(mock_search_kms_pattern: MagicMock) -> None:
     """When total is exact multiple of limit, final page has next_cursor=None."""
     tool = _load_tool()
-    all_concepts = [_make_concept(i) for i in range(10)]
-    mock_search_kms_pattern.return_value = (all_concepts, 10)
+    all_concepts = [_make_concept(i) for i in range(20)]
+    mock_search_kms_pattern.return_value = (all_concepts[10:20], 20)
 
     cursor = encode_cursor("kms", {"offset": 10, "query": "KEYWORD", "scheme": None})
     result = tool.get_keywords(query="KEYWORD", limit=10, cursor=cursor)
 
     assert result["status"] == SearchStatus.SUCCESS
-    assert result["total_hits"] == 10
+    assert result["total_hits"] == 20
     assert len(result["keywords"]) == 10
     assert result["next_cursor"] is None
 
