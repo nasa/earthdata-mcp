@@ -70,14 +70,15 @@ def get_keywords(  # pylint: disable=too-many-return-statements
         try:
             cursor_value = resolve_cursor(params.cursor, "kms")
             offset = cursor_value.get("offset", 0)
-            page_num = offset // limit + 1 if limit > 0 else 1
+            cursor_limit = cursor_value.get("limit", 10)
+            page_num = offset // cursor_limit + 1
             cursor_query = cursor_value.get("query")
             cursor_scheme = cursor_value.get("scheme")
 
-            if (cursor_query and cursor_query != params.query) or (cursor_scheme != params.scheme):
+            if (cursor_query and cursor_query != params.query) or (cursor_scheme != params.scheme) or (cursor_limit != params.limit):
                 raise ToolError(
                     "get_keywords CursorScopeError: Cursor parameters are query-scoped. "
-                    "You cannot change search parameters when paginating."
+                    "You cannot change search parameters or limits when paginating."
                 )
 
             query = cursor_query or params.query
@@ -111,7 +112,7 @@ def get_keywords(  # pylint: disable=too-many-return-statements
         ).model_dump()
 
     next_cursor = (
-        encode_cursor("kms", {"offset": offset + params.limit, "query": query, "scheme": scheme})
+        encode_cursor("kms", {"limit":params.limit, "offset": offset + params.limit, "query": query, "scheme": scheme})
         if params.limit > 0 and offset + params.limit < total_hits
         else None
     )
