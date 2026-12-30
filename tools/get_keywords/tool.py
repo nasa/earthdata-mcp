@@ -71,7 +71,6 @@ def get_keywords(  # pylint: disable=too-many-return-statements
             cursor_value = resolve_cursor(params.cursor, "kms")
             offset = cursor_value.get("offset", 0)
             cursor_limit = cursor_value.get("limit", 10)
-            page_num = offset // cursor_limit + 1
             cursor_query = cursor_value.get("query")
             cursor_scheme = cursor_value.get("scheme")
 
@@ -81,6 +80,10 @@ def get_keywords(  # pylint: disable=too-many-return-statements
                     "You cannot change search parameters or limits when paginating."
                 )
 
+            if not isinstance(offset, int) or not isinstance(cursor_limit, int) or offset < 0 or cursor_limit <= 0:
+                raise ValueError("Cursor offset must be a non-negative integer and limit must be a positive integer.")
+ 
+            page_num = offset // cursor_limit + 1
             query = cursor_query or params.query
             scheme = cursor_scheme or params.scheme
 
