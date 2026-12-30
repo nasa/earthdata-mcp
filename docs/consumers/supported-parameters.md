@@ -97,6 +97,7 @@ Searches for NRT natural events using the EONET (Earth Observatory Natural Event
 | ✅ | `mag_min` | `mag_min` | The minimum magnitude value (inclusive). |
 | ✅ | `mag_max` | `mag_max` | The maximum magnitude value (inclsuive). |
 | ✅ | `bbox` | `bbox` | The bounding box to which to restrict event results, given as min lon, max lat, max lon, min lat (upper-left corner, then lower-right corner). |
+| ✅ | `include_map` | `include_map` | Whether or not a map should be generated for the returned events. |
 
 ### Output Fields
 | Status | MCP Response Field | Description |

@@ -1,7 +1,7 @@
 {
     "name": "get_events",
     "version": "2.0.1",
-    "description": "Retrieve events from GSFC'S EONET natural event tracker. Use this to query live natural events and inject them into user chats. Available event categories are: 'drought', 'dustHaze', 'earthquakes', 'floods', 'landslides', 'manmade', 'seaLakeIce', 'severeStorms', 'snow', 'tempExtremes', 'volcanoes', 'waterColor', and 'wildfires'.",
+    "description": "Retrieve events from GSFC'S EONET natural event tracker and optionally build map visualizations of the given events. Use this to query live natural events and inject them into user chats, injecting the map as well upon user request. Available event categories are: 'drought', 'dustHaze', 'earthquakes', 'floods', 'landslides', 'manmade', 'seaLakeIce', 'severeStorms', 'snow', 'tempExtremes', 'volcanoes', 'waterColor', and 'wildfires'.",
     "entry_function": "get_events",
     "module": "tool",
     "tags": [
@@ -31,7 +31,8 @@
                 "mag_id": "None",
                 "mag_min": "None",
                 "mag_max": "None",
-                "bbox": "None"
+                "bbox": "None",
+                "include_map": false
             }
         },
         "targeted_search": {
@@ -47,7 +48,25 @@
                 "mag_id": "None",
                 "mag_min": "None",
                 "mag_max": "None",
-                "bbox": "None"
+                "bbox": "None",
+                "include_map": false
+            }
+        },
+        "map_search": {
+            "description": "Search for one wildfire event and generate a map for it, where the user can then request to have the map displayed in their chat interface.",
+            "params": {
+                "source": "None",
+                "category": "wildfires",
+                "status": "all",
+                "limit": 1,
+                "days": "None",
+                "start": "None",
+                "end": "None",
+                "mag_id": "None",
+                "mag_min": "None",
+                "mag_max": "None",
+                "bbox": "None",
+                "include_map": true
             }
         }
     }

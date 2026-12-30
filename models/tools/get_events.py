@@ -132,6 +132,14 @@ SpatialGeoJSONGeometryParam = Annotated[
     ),
 ]
 
+IncludeMap = Annotated[
+    bool,
+    Field(
+        False,
+        description="Indicates whether or not to build a map for the EONET results."
+    )
+]
+
 
 class GetEventsInput(BaseModel):
     """Input model for get_events."""
@@ -149,3 +157,4 @@ class GetEventsInput(BaseModel):
     mag_min: MagMin = None
     mag_max: MagMax = None
     bbox: Bbox = None
+    include_map: IncludeMap = False
