@@ -63,21 +63,27 @@ def get_keywords(  # pylint: disable=too-many-return-statements
         raise ToolError(f"get_keywords {type(exc).__name__}: {str(exc)}") from exc
 
     offset = 0
+    page_num = 1
     query = params.query
     scheme = params.scheme
     if params.cursor:
         try:
             cursor_value = resolve_cursor(params.cursor, "kms")
             offset = cursor_value.get("offset", 0)
+            cursor_limit = cursor_value.get("limit", 10)
             cursor_query = cursor_value.get("query")
             cursor_scheme = cursor_value.get("scheme")
 
-            if (cursor_query and cursor_query != params.query) or (cursor_scheme != params.scheme):
+            if (cursor_query and cursor_query != params.query) or (cursor_scheme != params.scheme) or (cursor_limit != params.limit):
                 raise ToolError(
                     "get_keywords CursorScopeError: Cursor parameters are query-scoped. "
-                    "You cannot change search parameters when paginating."
+                    "You cannot change search parameters or limits when paginating."
                 )
 
+            if not isinstance(offset, int) or not isinstance(cursor_limit, int) or offset < 0 or cursor_limit <= 0:
+                raise ValueError("Cursor offset must be a non-negative integer and limit must be a positive integer.")
+
+            page_num = offset // cursor_limit + 1
             query = cursor_query or params.query
             scheme = cursor_scheme or params.scheme
 
@@ -85,7 +91,7 @@ def get_keywords(  # pylint: disable=too-many-return-statements
             raise ToolError(f"get_keywords {type(exc).__name__}: {str(exc)}") from exc
 
     try:
-        raw_concepts = search_kms_pattern(query, scheme)
+        raw_concepts, total_hits = search_kms_pattern(query, scheme, limit, page_num)
     except requests.RequestException as exc:
         logger.error("Failed to fetch KMS keywords: %s", exc)
         raise ToolError(f"get_keywords RequestException: Failed to communicate with KMS API: {exc}") from exc
@@ -99,7 +105,7 @@ def get_keywords(  # pylint: disable=too-many-return-statements
             "KMS keywords."
         ) from exc
 
-    if not raw_concepts:
+    if total_hits == 0:
         return GetKeywordsOutput(
             status=SearchStatus.NO_RESULTS,
             total_hits=0,
@@ -108,16 +114,14 @@ def get_keywords(  # pylint: disable=too-many-return-statements
             keywords=[],
         ).model_dump()
 
-    total_hits = len(raw_concepts)
-    page_concepts = raw_concepts[offset : offset + params.limit]
     next_cursor = (
-        encode_cursor("kms", {"offset": offset + params.limit, "query": query, "scheme": scheme})
+        encode_cursor("kms", {"limit":params.limit, "offset": offset + params.limit, "query": query, "scheme": scheme})
         if params.limit > 0 and offset + params.limit < total_hits
         else None
     )
 
     keywords = []
-    for concept in page_concepts:
+    for concept in raw_concepts:
         definition_text = None
         if (
             concept.get("definitions")

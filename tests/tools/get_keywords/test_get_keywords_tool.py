@@ -29,14 +29,17 @@ def test_get_keywords_global_success(mock_search_kms_pattern: MagicMock) -> None
     """Test successful global keyword search."""
     tool = _load_tool()
 
-    mock_search_kms_pattern.return_value = [
-        {
-            "uuid": "test-uuid-1",
-            "prefLabel": "MODIS",
-            "scheme": {"shortName": "instruments", "longName": "Instruments"},
-            "definitions": [{"text": "A very cool instrument."}],
-        }
-    ]
+    mock_search_kms_pattern.return_value = (
+        [
+            {
+                "uuid": "test-uuid-1",
+                "prefLabel": "MODIS",
+                "scheme": {"shortName": "instruments", "longName": "Instruments"},
+                "definitions": [{"text": "A very cool instrument."}],
+            }
+        ],
+        1
+    )
 
     result = tool.get_keywords(query="MODIS")
 
@@ -51,21 +54,24 @@ def test_get_keywords_global_success(mock_search_kms_pattern: MagicMock) -> None
     assert kw["scheme"]["shortName"] == "instruments"
 
     assert result["next_cursor"] is None
-    mock_search_kms_pattern.assert_called_once_with("MODIS", None)
+    mock_search_kms_pattern.assert_called_once_with("MODIS", None, 10, 1)
 
 
 def test_get_keywords_scheme_specific_success(mock_search_kms_pattern: MagicMock) -> None:
     """Test successful scheme-specific keyword search."""
     tool = _load_tool()
 
-    mock_search_kms_pattern.return_value = [
-        {
-            "uuid": "test-uuid-2",
-            "prefLabel": "ATMOSPHERIC WATER VAPOR",
-            "scheme": {"shortName": "sciencekeywords", "longName": "Science Keywords"},
-            "definitions": [],
-        }
-    ]
+    mock_search_kms_pattern.return_value = (
+        [
+            {
+                "uuid": "test-uuid-2",
+                "prefLabel": "ATMOSPHERIC WATER VAPOR",
+                "scheme": {"shortName": "sciencekeywords", "longName": "Science Keywords"},
+                "definitions": [],
+            }
+        ],
+        1
+    )
 
     result = tool.get_keywords(query="WATER", scheme="sciencekeywords")
 
@@ -79,14 +85,14 @@ def test_get_keywords_scheme_specific_success(mock_search_kms_pattern: MagicMock
     assert kw["definition"] is None
     assert kw["scheme"]["shortName"] == "sciencekeywords"
 
-    mock_search_kms_pattern.assert_called_once_with("WATER", "sciencekeywords")
+    mock_search_kms_pattern.assert_called_once_with("WATER", "sciencekeywords", 10, 1)
 
 
 def test_get_keywords_no_results(mock_search_kms_pattern: MagicMock) -> None:
     """Test behavior when no keywords match the pattern (client returns [])."""
     tool = _load_tool()
 
-    mock_search_kms_pattern.return_value = []
+    mock_search_kms_pattern.return_value = ([], 0)
 
     result = tool.get_keywords(query="NONEXISTENT_TERM")
 
@@ -112,14 +118,17 @@ def test_get_keywords_malformed_response_types(mock_search_kms_pattern: MagicMoc
     """Test behavior when the KMS API returns unexpected types for scheme or definitions."""
     tool = _load_tool()
 
-    mock_search_kms_pattern.return_value = [
-        {
-            "uuid": "test-uuid-3",
-            "prefLabel": "BAD DATA",
-            "scheme": None,  # Should default to {}
-            "definitions": ["This is a string, not a dict", 123],  # Should fail isinstance(dict)
-        }
-    ]
+    mock_search_kms_pattern.return_value = (
+        [
+            {
+                "uuid": "test-uuid-3",
+                "prefLabel": "BAD DATA",
+                "scheme": None,  # Should default to {}
+                "definitions": ["This is a string, not a dict", 123],  # Should fail isinstance(dict)
+            }
+        ],
+        1
+    )
 
     result = tool.get_keywords(query="BAD DATA")
 
@@ -148,7 +157,7 @@ def test_get_keywords_unexpected_error(mock_search_kms_pattern):
 def test_get_keywords_calls_trace_update(mock_search_kms_pattern):
     """Test telemetry tracing."""
     tool = _load_tool()
-    mock_search_kms_pattern.return_value = []
+    mock_search_kms_pattern.return_value = ([], 0)
 
     with patch.object(tool, "trace_update") as mock_trace_update:
         tool.get_keywords(query="TEST")
@@ -169,7 +178,7 @@ def test_get_keywords_pagination_first_page(mock_search_kms_pattern: MagicMock) 
     """First page returns limit items, next_cursor is set, total_hits is full count."""
     tool = _load_tool()
     all_concepts = [_make_concept(i) for i in range(15)]
-    mock_search_kms_pattern.return_value = all_concepts
+    mock_search_kms_pattern.return_value = (all_concepts[:10], 15)
 
     result = tool.get_keywords(query="KEYWORD", limit=10)
 
@@ -190,7 +199,7 @@ def test_get_keywords_pagination_second_page(mock_search_kms_pattern: MagicMock)
     """Second page returns remaining items, next_cursor is None."""
     tool = _load_tool()
     all_concepts = [_make_concept(i) for i in range(15)]
-    mock_search_kms_pattern.return_value = all_concepts
+    mock_search_kms_pattern.return_value = (all_concepts[10:15], 15)
 
     cursor = encode_cursor("kms", {"offset": 10, "query": "KEYWORD", "scheme": None})
     result = tool.get_keywords(query="KEYWORD", limit=10, cursor=cursor)
@@ -206,23 +215,22 @@ def test_get_keywords_pagination_second_page(mock_search_kms_pattern: MagicMock)
 def test_get_keywords_pagination_exact_multiple(mock_search_kms_pattern: MagicMock) -> None:
     """When total is exact multiple of limit, final page has next_cursor=None."""
     tool = _load_tool()
-    all_concepts = [_make_concept(i) for i in range(10)]
-    mock_search_kms_pattern.return_value = all_concepts
+    all_concepts = [_make_concept(i) for i in range(20)]
+    mock_search_kms_pattern.return_value = (all_concepts[10:20], 20)
 
     cursor = encode_cursor("kms", {"offset": 10, "query": "KEYWORD", "scheme": None})
     result = tool.get_keywords(query="KEYWORD", limit=10, cursor=cursor)
 
     assert result["status"] == SearchStatus.SUCCESS
-    assert result["total_hits"] == 10
-    assert len(result["keywords"]) == 0
+    assert result["total_hits"] == 20
+    assert len(result["keywords"]) == 10
     assert result["next_cursor"] is None
 
 
 def test_get_keywords_limit_set_to_zero(mock_search_kms_pattern: MagicMock) -> None:
     """Test behavior when limit is set to zero. Make sure next_cursor is set to None."""
     tool = _load_tool()
-    all_concepts = [_make_concept(i) for i in range(15)]
-    mock_search_kms_pattern.return_value = all_concepts
+    mock_search_kms_pattern.return_value = ([], 15)
 
     result = tool.get_keywords(query="KEYWORD", limit=0)
 
@@ -236,7 +244,7 @@ def test_get_keywords_limit_set_to_zero(mock_search_kms_pattern: MagicMock) -> N
 def test_get_keywords_invalid_cursor(mock_search_kms_pattern: MagicMock) -> None:
     """Garbage cursor raises a clean ToolError, not an unhandled exception."""
     tool = _load_tool()
-    mock_search_kms_pattern.return_value = [_make_concept(0)]
+    mock_search_kms_pattern.return_value = ([_make_concept(0)], 1)
 
     with pytest.raises(ToolError) as exc_info:
         tool.get_keywords(query="KEYWORD", cursor="not-valid-base64!!!")
@@ -247,7 +255,7 @@ def test_get_keywords_invalid_cursor(mock_search_kms_pattern: MagicMock) -> None
 def test_get_keywords_cross_backend_cursor(mock_search_kms_pattern: MagicMock) -> None:
     """A CMR cursor passed to get_keywords raises a clean ToolError, not an exception."""
     tool = _load_tool()
-    mock_search_kms_pattern.return_value = [_make_concept(0)]
+    mock_search_kms_pattern.return_value = ([_make_concept(0)], 1)
 
     cmr_cursor = encode_cursor("cmr", "some-cmr-token")
 
@@ -260,7 +268,7 @@ def test_get_keywords_cross_backend_cursor(mock_search_kms_pattern: MagicMock) -
 def test_get_keywords_old_format_cursor_returns_error(mock_search_kms_pattern: MagicMock) -> None:
     """An old-format (scalar int) cursor must raise a clean ToolError."""
     tool = _load_tool()
-    mock_search_kms_pattern.return_value = [_make_concept(0)]
+    mock_search_kms_pattern.return_value = ([_make_concept(0)], 1)
 
     old_cursor = encode_cursor("kms", 10)
 
@@ -273,7 +281,7 @@ def test_get_keywords_old_format_cursor_returns_error(mock_search_kms_pattern: M
 def test_get_keywords_cursor_rejects_changed_params(mock_search_kms_pattern: MagicMock) -> None:
     """When cursor is present, changing query/scheme params must raise a ToolError."""
     tool = _load_tool()
-    mock_search_kms_pattern.return_value = [_make_concept(0)]
+    mock_search_kms_pattern.return_value = ([_make_concept(0)], 1)
 
     cursor = encode_cursor("kms", {"offset": 10, "query": "ORIGINAL", "scheme": "sciencekeywords"})
 
@@ -282,11 +290,23 @@ def test_get_keywords_cursor_rejects_changed_params(mock_search_kms_pattern: Mag
 
     assert "query-scoped" in str(exc_info.value).lower()
 
+def test_get_keywords_cursor_rejects_negative_offset(mock_search_kms_pattern: MagicMock) -> None:
+    """When cursor is present, changing query/scheme params must raise a ToolError."""
+    tool = _load_tool()
+    mock_search_kms_pattern.return_value = ([_make_concept(0)], 1)
+
+    cursor = encode_cursor("kms", {"offset": -1, "query": "ORIGINAL", "scheme": "sciencekeywords"})
+
+    with pytest.raises(ToolError) as exc_info:
+        tool.get_keywords(query="ORIGINAL", scheme="sciencekeywords", limit=10, cursor=cursor)
+
+    assert "non-negative integer" in str(exc_info.value).lower()
+
 
 def test_get_keywords_fields_filter(mock_search_kms_pattern: MagicMock) -> None:
     """fields parameter strips unrequested keys, keeping uuid as mandatory."""
     tool = _load_tool()
-    mock_search_kms_pattern.return_value = [_make_concept(0)]
+    mock_search_kms_pattern.return_value = ([_make_concept(0)], 1)
 
     result = tool.get_keywords(query="KEYWORD", fields=["prefLabel"])
 
