@@ -27,6 +27,8 @@ def search_kms_pattern(
     Args:
         query: The substring pattern to search for (e.g., 'moisture').
         scheme: Optional KMS scheme (e.g., 'sciencekeywords') to restrict results.
+        page_size: The number of keywords to return in a page.
+        page_num: The page number to start at for pagination purposes.
 
     Returns:
         List of matching concept dictionaries containing uuid, prefLabel,
